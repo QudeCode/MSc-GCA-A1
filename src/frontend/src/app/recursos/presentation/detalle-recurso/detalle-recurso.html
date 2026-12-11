@@ -1,0 +1,24 @@
+<main>
+  <a routerLink="/recursos">← Volver a los recursos</a>
+
+  @let d = detalle();
+  @if (d.estado === 'cargando') {
+    <p>Cargando recurso…</p>
+  } @else if (d.estado === 'error') {
+    <p class="error" role="alert">{{ d.mensaje }}</p>
+  } @else {
+    <h1>{{ d.recurso.nombre }}</h1>
+    <dl>
+      <dt>Tipo</dt>
+      <dd>{{ etiquetasTipo[d.recurso.tipo] }}</dd>
+      <dt>Descripción</dt>
+      <dd>{{ d.recurso.descripcion }}</dd>
+      <dt>Ubicación</dt>
+      <dd>{{ d.recurso.ubicacion }}</dd>
+      <dt>Se reserva</dt>
+      <dd>{{ etiquetasModalidad[d.recurso.modalidad] }}</dd>
+      <dt>Datos</dt>
+      <dd>{{ d.recurso | datoPropio }}</dd>
+    </dl>
+  }
+</main>

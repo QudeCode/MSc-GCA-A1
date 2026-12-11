@@ -13,9 +13,9 @@ Es un trabajo de máster. El diseño completo está en `docs/`:
 Por ahora solo existen los esqueletos:
 
 - **Backend:** la aplicación FastAPI, la conexión a SQLite, un endpoint de salud, el script de datos iniciales, el inicio de sesión con JWT, la forma común de los errores y la consulta de recursos (lista con filtro por tipo y detalle).
-- **Frontend:** el proyecto Angular, con página de login, cabecera con el usuario conectado y cierre de sesión, y una página de inicio que muestra si responden la API y la base de datos.
+- **Frontend:** el proyecto Angular, con página de login, cabecera con el usuario conectado y cierre de sesión, y la lista de recursos como página de inicio: pestañas para filtrar por tipo y una página de detalle de cada recurso.
 
-Todavía no hay reservas, y el frontend aún no muestra los recursos.
+Todavía no hay reservas.
 
 ## Arquitectura
 
@@ -155,7 +155,9 @@ npm start
 
 La aplicación queda en `http://localhost:4200`. Los dos procesos, backend y frontend, se arrancan por separado, cada uno en su terminal.
 
-El servidor de desarrollo reenvía las peticiones a `/api` al backend en `http://127.0.0.1:8000` (configurado en `src/frontend/proxy.conf.json`). Así el frontend llama a la API con rutas relativas y no hace falta configurar CORS. Si el backend no está arrancado, la página de inicio muestra un mensaje de error.
+El servidor de desarrollo reenvía las peticiones a `/api` al backend en `http://127.0.0.1:8000` (configurado en `src/frontend/proxy.conf.json`). Así el frontend llama a la API con rutas relativas y no hace falta configurar CORS. Si el backend no contesta, las páginas muestran un mensaje de error genérico.
+
+Sin sesión, cualquier ruta lleva a `/login`. Tras entrar, la página de inicio es `/recursos`, y el detalle de cada recurso está en `/recursos/{id}`.
 
 ## Estructura
 
@@ -181,11 +183,14 @@ El servidor de desarrollo reenvía las peticiones a `/api` al backend en `http:/
             ├── main.ts
             └── app/          # componente raíz, configuración y rutas
                 ├── common/
-                │   ├── model/         # tipos de salud y de error
-                │   ├── data/          # servicio de salud y mensajes de error
-                │   └── presentation/  # página de inicio
-                └── usuarios/
-                    ├── model/         # tipos de usuario y rol
-                    ├── data/          # servicio de sesión e interceptor del token
-                    └── presentation/  # login, cabecera y guards de sesión
+                │   ├── model/         # tipo de los errores de la API
+                │   └── data/          # mensaje de error que se muestra
+                ├── usuarios/
+                │   ├── model/         # tipos de usuario y rol
+                │   ├── data/          # servicio de sesión e interceptor del token
+                │   └── presentation/  # login, cabecera y guards de sesión
+                └── recursos/
+                    ├── model/         # tipos de recurso, con sus etiquetas
+                    ├── data/          # servicio que llama a /api/recursos
+                    └── presentation/  # lista con pestañas por tipo y detalle
 ```

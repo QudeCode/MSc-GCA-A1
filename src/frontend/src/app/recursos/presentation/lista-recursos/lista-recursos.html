@@ -1,0 +1,58 @@
+<main>
+  <h1>Recursos</h1>
+
+  <div class="pestanas" role="tablist" aria-label="Tipo de recurso">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="tipo() === null"
+      [class.activa]="tipo() === null"
+      (click)="cambiarTipo(null)"
+    >
+      Todos
+    </button>
+    @for (t of tipos; track t) {
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="tipo() === t"
+        [class.activa]="tipo() === t"
+        (click)="cambiarTipo(t)"
+      >
+        {{ etiquetasTipo[t] }}
+      </button>
+    }
+  </div>
+
+  @let l = lista();
+  @if (l.estado === 'cargando') {
+    <p>Cargando recursos…</p>
+  } @else if (l.estado === 'error') {
+    <p class="error" role="alert">{{ l.mensaje }}</p>
+  } @else if (l.recursos.length === 0) {
+    <p>No hay recursos de este tipo.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Tipo</th>
+          <th>Descripción</th>
+          <th>Ubicación</th>
+          <th>Datos</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of l.recursos; track r.id) {
+          <tr>
+            <td><a [routerLink]="['/recursos', r.id]">{{ r.nombre }}</a></td>
+            <td>{{ etiquetasTipo[r.tipo] }}</td>
+            <td>{{ r.descripcion }}</td>
+            <td>{{ r.ubicacion }}</td>
+            <td>{{ r | datoPropio }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</main>
