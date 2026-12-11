@@ -1,0 +1,18 @@
+main {
+  padding: 2rem;
+}
+
+section {
+  margin-top: 2rem;
+}
+
+.fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.error {
+  color: #cf222e;
+}

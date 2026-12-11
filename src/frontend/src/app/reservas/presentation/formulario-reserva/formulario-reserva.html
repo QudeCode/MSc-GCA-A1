@@ -1,0 +1,40 @@
+<form [formGroup]="formulario" (ngSubmit)="reservar()">
+  @if (esSala()) {
+    <div class="horas">
+      <label>
+        Hora de inicio
+        <select formControlName="horaInicio">
+          <option value="">—</option>
+          @for (h of horasInicio; track h) {
+            <option [value]="h">{{ h }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Hora de fin
+        <select formControlName="horaFin">
+          <option value="">—</option>
+          @for (h of horasFin; track h) {
+            <option [value]="h">{{ h }}</option>
+          }
+        </select>
+      </label>
+    </div>
+  }
+
+  <label>
+    Motivo
+    <textarea formControlName="motivo" rows="3"></textarea>
+  </label>
+
+  @if (error(); as mensaje) {
+    <p class="error" role="alert">{{ mensaje }}</p>
+  }
+  @if (exito(); as mensaje) {
+    <p class="exito" role="status">{{ mensaje }}</p>
+  }
+
+  <button type="submit" [disabled]="enviando()">
+    {{ enviando() ? 'Reservando…' : 'Reservar' }}
+  </button>
+</form>

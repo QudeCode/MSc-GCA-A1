@@ -13,9 +13,9 @@ Es un trabajo de máster. El diseño completo está en `docs/`:
 Por ahora solo existen los esqueletos:
 
 - **Backend:** la aplicación FastAPI, la conexión a SQLite, un endpoint de salud, el script de datos iniciales, el inicio de sesión con JWT, la forma común de los errores, la consulta de recursos (lista con filtro por tipo y detalle), la ocupación de un recurso en una fecha, la creación de reservas con sus reglas y la consulta de las reservas propias.
-- **Frontend:** el proyecto Angular, con página de login, cabecera con el usuario conectado y cierre de sesión, y la lista de recursos como página de inicio: pestañas para filtrar por tipo y una página de detalle de cada recurso.
+- **Frontend:** el proyecto Angular, con página de login, cabecera con el usuario conectado y cierre de sesión, la lista de recursos como página de inicio, con pestañas para filtrar por tipo, y la página de cada recurso, con su ocupación por día y el formulario para reservarlo.
 
-Todavía faltan aprobar, rechazar y cancelar reservas en el backend, y todo lo de reservas en el frontend.
+Todavía faltan aprobar, rechazar y cancelar reservas, y en el frontend, las páginas de mis reservas y de pendientes.
 
 ## Arquitectura
 
@@ -188,7 +188,13 @@ La aplicación queda en `http://localhost:4200`. Los dos procesos, backend y fro
 
 El servidor de desarrollo reenvía las peticiones a `/api` al backend en `http://127.0.0.1:8000` (configurado en `src/frontend/proxy.conf.json`). Así el frontend llama a la API con rutas relativas y no hace falta configurar CORS. Si el backend no contesta, las páginas muestran un mensaje de error genérico.
 
-Sin sesión, cualquier ruta lleva a `/login`. Tras entrar, la página de inicio es `/recursos`, y el detalle de cada recurso está en `/recursos/{id}`.
+Sin sesión, cualquier ruta lleva a `/login`. Tras entrar, la página de inicio es `/recursos`. La página de cada recurso, `/recursos/{id}`, muestra:
+
+- sus datos;
+- la ocupación del día elegido en el selector de fecha, que solo admite de hoy a dentro de 30 días: los tramos de una sala, o libre u ocupado en un vehículo o un equipo;
+- el formulario para reservarlo, con el motivo y, en las salas, la hora de inicio y la de fin. Al reservar se muestra el estado de la reserva y se refresca la ocupación. Si la API la rechaza, se muestra su mensaje tal cual.
+
+Esta página vive en el módulo `reservas`: compone la ficha del recurso, que es de `recursos`, con la ocupación y el formulario. Así se respeta que `reservas` usa `recursos` y nunca al revés.
 
 ## Estructura
 
@@ -220,8 +226,12 @@ Sin sesión, cualquier ruta lleva a `/login`. Tras entrar, la página de inicio 
                 │   ├── model/         # tipos de usuario y rol
                 │   ├── data/          # servicio de sesión e interceptor del token
                 │   └── presentation/  # login, cabecera y guards de sesión
-                └── recursos/
-                    ├── model/         # tipos de recurso, con sus etiquetas
-                    ├── data/          # servicio que llama a /api/recursos
-                    └── presentation/  # lista con pestañas por tipo y detalle
+                ├── recursos/
+                │   ├── model/         # tipos de recurso, con sus etiquetas
+                │   ├── data/          # servicio que llama a /api/recursos
+                │   └── presentation/  # lista con pestañas por tipo y ficha del recurso
+                └── reservas/
+                    ├── model/         # tipos de reserva y ocupación, con sus etiquetas
+                    ├── data/          # servicio de ocupación y reservas
+                    └── presentation/  # página del recurso, ocupación y formulario de reserva
 ```

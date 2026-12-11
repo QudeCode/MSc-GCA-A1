@@ -1,0 +1,32 @@
+.tramos {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+
+.tramos li,
+.dia {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  margin: 0;
+}
+
+.dia {
+  display: inline-block;
+}
+
+.libre {
+  background: #dafbe1;
+  color: #1a7f37;
+}
+
+.ocupado {
+  background: #ffebe9;
+  color: #cf222e;
+}

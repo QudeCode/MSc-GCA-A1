@@ -1,0 +1,23 @@
+/** La fecha en formato AAAA-MM-DD, según el calendario local del navegador. */
+export function fechaIso(fecha: Date): string {
+  const anio = fecha.getFullYear();
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+  const dia = String(fecha.getDate()).padStart(2, '0');
+  return `${anio}-${mes}-${dia}`;
+}
+
+export function sumarDias(fecha: Date, dias: number): Date {
+  const resultado = new Date(fecha);
+  resultado.setDate(resultado.getDate() + dias);
+  return resultado;
+}
+
+/** "08:00:00" → "08:00". */
+export function horaCorta(hora: string): string {
+  return hora.slice(0, 5);
+}
+
+/** "08:00" para la hora 8. */
+export function horaEnPunto(hora: number): string {
+  return `${String(hora).padStart(2, '0')}:00`;
+}

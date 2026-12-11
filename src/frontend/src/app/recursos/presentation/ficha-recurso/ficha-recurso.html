@@ -1,0 +1,14 @@
+@let r = recurso();
+<h1>{{ r.nombre }}</h1>
+<dl>
+  <dt>Tipo</dt>
+  <dd>{{ etiquetasTipo[r.tipo] }}</dd>
+  <dt>Descripción</dt>
+  <dd>{{ r.descripcion }}</dd>
+  <dt>Ubicación</dt>
+  <dd>{{ r.ubicacion }}</dd>
+  <dt>Se reserva</dt>
+  <dd>{{ etiquetasModalidad[r.modalidad] }}</dd>
+  <dt>Datos</dt>
+  <dd>{{ r | datoPropio }}</dd>
+</dl>

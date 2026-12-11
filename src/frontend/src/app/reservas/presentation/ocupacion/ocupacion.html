@@ -1,0 +1,16 @@
+@let o = ocupacion();
+@if (o.modalidad === 'POR_HORAS') {
+  <ul class="tramos">
+    @for (t of o.tramos; track t.hora_inicio) {
+      <li [class.libre]="t.libre" [class.ocupado]="!t.libre">
+        <span>{{ horaCorta(t.hora_inicio!) }}–{{ horaCorta(t.hora_fin!) }}</span>
+        <span>{{ t.libre ? 'Libre' : 'Ocupado' }}</span>
+      </li>
+    }
+  </ul>
+} @else {
+  @let libre = o.tramos[0].libre;
+  <p class="dia" [class.libre]="libre" [class.ocupado]="!libre">
+    {{ libre ? 'Libre todo el día' : 'Ocupado este día' }}
+  </p>
+}

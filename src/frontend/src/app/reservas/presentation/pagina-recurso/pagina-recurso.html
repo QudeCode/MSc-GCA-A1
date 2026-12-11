@@ -1,0 +1,44 @@
+<main>
+  <a routerLink="/recursos">← Volver a los recursos</a>
+
+  @let r = recurso();
+  @if (r.estado === 'cargando') {
+    <p>Cargando recurso…</p>
+  } @else if (r.estado === 'error') {
+    <p class="error" role="alert">{{ r.mensaje }}</p>
+  } @else {
+    <app-ficha-recurso [recurso]="r.valor" />
+
+    <section>
+      <h2>Ocupación</h2>
+      <label class="fecha">
+        Día
+        <input
+          type="date"
+          [min]="hoy"
+          [max]="ultimoDia"
+          [value]="fecha()"
+          (change)="cambiarFecha($any($event.target).value)"
+        />
+      </label>
+
+      @let o = ocupacion();
+      @if (o.estado === 'cargando') {
+        <p>Cargando ocupación…</p>
+      } @else if (o.estado === 'error') {
+        <p class="error" role="alert">{{ o.mensaje }}</p>
+      } @else {
+        <app-ocupacion [ocupacion]="o.valor" />
+      }
+    </section>
+
+    <section>
+      <h2>Reservar</h2>
+      <app-formulario-reserva
+        [recurso]="r.valor"
+        [fecha]="fecha()"
+        (reservada)="refrescarOcupacion()"
+      />
+    </section>
+  }
+</main>
