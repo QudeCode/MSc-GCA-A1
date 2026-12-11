@@ -10,12 +10,12 @@ Es un trabajo de máster. El diseño completo está en `docs/`:
 
 ## Estado
 
-Por ahora solo existen los esqueletos:
+Qué hay hecho:
 
-- **Backend:** la aplicación FastAPI, la conexión a SQLite, un endpoint de salud, el script de datos iniciales, el inicio de sesión con JWT, la forma común de los errores, la consulta de recursos (lista con filtro por tipo y detalle), la ocupación de un recurso en una fecha, la creación de reservas con sus reglas y la consulta de las reservas propias.
-- **Frontend:** el proyecto Angular, con página de login, cabecera con el usuario conectado y cierre de sesión, la lista de recursos como página de inicio, con pestañas para filtrar por tipo, y la página de cada recurso, con un calendario que marca en rojo los días ocupados, la ocupación del día elegido y el formulario para reservarlo.
+- **Backend:** la aplicación FastAPI, la conexión a SQLite, un endpoint de salud, el script de datos iniciales, el inicio de sesión con JWT, la forma común de los errores, la consulta de recursos (lista con filtro por tipo y detalle), la ocupación de un recurso por día y por mes, la creación de reservas con sus reglas, la consulta de las reservas propias, y las pendientes, la aprobación, el rechazo y la cancelación.
+- **Frontend:** el proyecto Angular, con página de login, cabecera con el usuario conectado y cierre de sesión, la lista de recursos como página de inicio, con pestañas para filtrar por tipo, la página de cada recurso, con un calendario que marca en rojo los días ocupados, la ocupación del día elegido y el formulario para reservarlo, la página «Mis reservas», con la opción de cancelar, y la página «Pendientes», solo para responsables, para aprobar o rechazar.
 
-Todavía faltan aprobar, rechazar y cancelar reservas, y en el frontend, las páginas de mis reservas y de pendientes.
+Están todos los requisitos funcionales de `docs/requisitos.md`. Quedan fuera los tests automáticos, que son de un trabajo posterior.
 
 ## Arquitectura
 
@@ -67,7 +67,18 @@ Borra todas las tablas, con sus datos, las vuelve a crear y carga estos usuarios
 | `carlos.abos` | Carlos Abós | Trabajador |
 | `sonia.moreno` | Sonia Moreno | Trabajador |
 
-También carga 30 recursos: 10 salas, 10 vehículos y 10 equipos. El último de cada tipo está inactivo (ids 10, 20 y 30), así que la API devuelve 27. No carga reservas.
+También carga 30 recursos: 10 salas, 10 vehículos y 10 equipos. El último de cada tipo está inactivo (ids 10, 20 y 30), así que la API devuelve 27.
+
+Por último, carga seis reservas pendientes de trabajadores, con fechas de mañana a dentro de cinco días respecto al día en que se lanza el script. Se crean con el mismo service que usa la API, así que cumplen sus reglas:
+
+| Quién | Recurso | Cuándo | Motivo |
+|---|---|---|---|
+| Jordi Vinyolas | Sala Mediterráneo | mañana, 10:00–12:00 | Reunión de planificación del trimestre |
+| Carlos Abós | Sala Pirineo | mañana, 09:00–10:00 | Entrevista con un candidato |
+| Sonia Moreno | Seat León | dentro de 2 días | Visita a un cliente en Zaragoza |
+| Jordi Vinyolas | Proyector Epson EB-W51 | dentro de 3 días | Presentación en la feria del sector |
+| Carlos Abós | Renault Kangoo | dentro de 4 días | Traslado de material al almacén |
+| Sonia Moreno | Sala Tajo | dentro de 5 días, 16:00–18:00 | Formación del equipo nuevo |
 
 Para ver lo que hay cargado:
 
@@ -100,6 +111,10 @@ Responde `{"base_datos": true}` si la base de datos contesta, o `{"base_datos": 
 | `GET /api/recursos/{id}/ocupacion/mes?mes=AAAA-MM` | Sí | Para cada día del mes dentro del plazo, si está ocupado del todo. |
 | `POST /api/reservas` | Sí | Crea una reserva. Responde 201 con la reserva creada. |
 | `GET /api/reservas/mias` | Sí | Las reservas del usuario, de la fecha más reciente a la más antigua. |
+| `GET /api/reservas/pendientes` | Responsable | Las pendientes de todos los usuarios que aún no han empezado, por fecha y hora de inicio, con `solicitante_id` y `solicitante_nombre`. |
+| `POST /api/reservas/{id}/aprobar` | Responsable | Aprueba una reserva pendiente que no ha empezado. |
+| `POST /api/reservas/{id}/rechazar` | Responsable | Recibe `{"motivo"}` y rechaza una reserva pendiente que no ha empezado. |
+| `POST /api/reservas/{id}/cancelar` | Quien la pidió | Cancela una reserva propia pendiente o aprobada que no ha empezado. |
 
 Cada recurso tiene `id`, `tipo`, `nombre`, `descripcion`, `ubicacion` y `modalidad` (`POR_HORAS` en las salas y `DIA_COMPLETO` en vehículos y equipos), y solo el dato propio de su tipo: `capacidad`, `matricula` o `numero_serie`.
 
@@ -132,6 +147,15 @@ curl -s -X POST http://127.0.0.1:8000/api/reservas -H "Authorization: Bearer <to
   -d '{"recurso_id":1,"fecha":"2026-12-20","hora_inicio":"10:00","hora_fin":"12:00","motivo":"Reunión de equipo"}'
 
 curl -s http://127.0.0.1:8000/api/reservas/mias -H "Authorization: Bearer <token>"
+
+# Con el token de un responsable
+curl -s http://127.0.0.1:8000/api/reservas/pendientes -H "Authorization: Bearer <token>"
+curl -s -X POST http://127.0.0.1:8000/api/reservas/1/aprobar -H "Authorization: Bearer <token>"
+curl -s -X POST http://127.0.0.1:8000/api/reservas/2/rechazar -H "Authorization: Bearer <token>" \
+  -H 'Content-Type: application/json' -d '{"motivo":"La sala está en mantenimiento"}'
+
+# Con el token de quien pidió la reserva
+curl -s -X POST http://127.0.0.1:8000/api/reservas/3/cancelar -H "Authorization: Bearer <token>"
 ```
 
 Las fechas de los ejemplos tienen que estar entre hoy y dentro de 30 días.
@@ -158,6 +182,16 @@ Todos los errores tienen la misma forma, `{"codigo": "...", "mensaje": "..."}`. 
 | `HORAS_INVERTIDAS` | 422 | La hora de fin no es posterior a la de inicio. |
 | `RESERVA_YA_EMPEZADA` | 422 | La reserva es para hoy y su inicio (o las 08:00, en día completo) ya ha pasado. |
 | `RECURSO_OCUPADO` | 409 | Coincide, del todo o en parte, con otra reserva pendiente o aprobada del recurso. |
+| `MOTIVO_RECHAZO_OBLIGATORIO` | 422 | Rechazar sin motivo, o solo con espacios. |
+| `MOTIVO_RECHAZO_DEMASIADO_LARGO` | 422 | El motivo del rechazo pasa de 200 caracteres. |
+| `RESERVA_NO_ENCONTRADA` | 404 | La reserva no existe. |
+| `RESERVA_PROPIA` | 403 | Un responsable intenta aprobar o rechazar su propia reserva. |
+| `RESERVA_AJENA` | 403 | Alguien intenta cancelar una reserva que no es suya, aunque sea responsable. |
+| `RESERVA_NO_PENDIENTE` | 409 | Aprobar o rechazar una reserva que ya no está pendiente. |
+| `RESERVA_NO_CANCELABLE` | 409 | Cancelar una reserva rechazada o ya cancelada. |
+| `RESERVA_EMPEZADA` | 409 | Aprobar, rechazar o cancelar una reserva que ya ha empezado. |
+
+Si dos operaciones llegan a la vez sobre la misma reserva, gana la primera y la otra recibe `RESERVA_NO_PENDIENTE` o `RESERVA_NO_CANCELABLE`: el cambio de estado se comprueba y se hace en una sola sentencia.
 | `VALIDACION` | 422 | La petición no tiene la forma esperada. |
 | `NO_ENCONTRADO` | 404 | La ruta no existe. |
 | `METODO_NO_PERMITIDO` | 405 | La ruta no admite ese método. |
@@ -201,6 +235,13 @@ Sin sesión, cualquier ruta lleva a `/login`. Tras entrar, la página de inicio 
 
 Esta página vive en el módulo `reservas`: compone la ficha del recurso, que es de `recursos`, con la ocupación y el formulario. Así se respeta que `reservas` usa `recursos` y nunca al revés.
 
+La cabecera enlaza a «Recursos», «Mis reservas» y, solo para los responsables, «Pendientes».
+
+- **Mis reservas** (`/mis-reservas`): las reservas del usuario con el recurso, la fecha, las horas, el motivo, el estado y, si está rechazada, el motivo del rechazo. Las que se pueden cancelar tienen un botón «Cancelar».
+- **Pendientes** (`/pendientes`): las reservas pendientes de todos, con quién la pidió, el recurso, cuándo y el motivo, y los botones «Aprobar» y «Rechazar». Rechazar pide el motivo. Un trabajador que escriba la ruta a mano vuelve a la página de inicio, y la API también rechazaría sus llamadas.
+
+Tras cada acción la lista se refresca, y si la API la rechaza se muestra su mensaje tal cual.
+
 ## Estructura
 
 ```
@@ -230,7 +271,7 @@ Esta página vive en el módulo `reservas`: compone la ficha del recurso, que es
                 ├── usuarios/
                 │   ├── model/         # tipos de usuario y rol
                 │   ├── data/          # servicio de sesión e interceptor del token
-                │   └── presentation/  # login, cabecera y guards de sesión
+                │   └── presentation/  # login, cabecera y guards de sesión y de responsable
                 ├── recursos/
                 │   ├── model/         # tipos de recurso, con sus etiquetas
                 │   ├── data/          # servicio que llama a /api/recursos
@@ -238,5 +279,5 @@ Esta página vive en el módulo `reservas`: compone la ficha del recurso, que es
                 └── reservas/
                     ├── model/         # tipos de reserva y ocupación, con sus etiquetas
                     ├── data/          # servicio de ocupación y reservas
-                    └── presentation/  # página del recurso, calendario, ocupación y formulario de reserva
+                    └── presentation/  # página del recurso, calendario, formulario, mis reservas y pendientes
 ```
