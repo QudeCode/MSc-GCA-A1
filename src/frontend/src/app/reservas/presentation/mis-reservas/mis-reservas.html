@@ -1,6 +1,10 @@
 <main>
   <h1>Mis reservas</h1>
 
+  @if (aviso(); as a) {
+    <p [class]="a.tipo" [attr.role]="a.tipo === 'error' ? 'alert' : 'status'">{{ a.texto }}</p>
+  }
+
   @let l = lista();
   @if (l.estado === 'cargando') {
     <p>Cargando reservas…</p>
@@ -17,6 +21,7 @@
           <th>Horas</th>
           <th>Motivo</th>
           <th>Estado</th>
+          <th><span class="oculto">Acciones</span></th>
         </tr>
       </thead>
       <tbody>
@@ -24,13 +29,7 @@
           <tr>
             <td>{{ r.recurso_nombre }}</td>
             <td>{{ fechaLegible(r.fecha) }}</td>
-            <td>
-              @if (r.hora_inicio && r.hora_fin) {
-                {{ horaCorta(r.hora_inicio) }}–{{ horaCorta(r.hora_fin) }}
-              } @else {
-                Día completo
-              }
-            </td>
+            <td>{{ horasDe(r) }}</td>
             <td>{{ r.motivo }}</td>
             <td>
               <span [class]="'estado ' + r.estado.toLowerCase()">
@@ -38,6 +37,13 @@
               </span>
               @if (r.estado === 'RECHAZADA' && r.motivo_rechazo) {
                 <p class="rechazo">Motivo del rechazo: {{ r.motivo_rechazo }}</p>
+              }
+            </td>
+            <td>
+              @if (r.se_puede_cancelar) {
+                <button type="button" (click)="cancelar(r)" [disabled]="cancelando() !== null">
+                  {{ cancelando() === r.id ? 'Cancelando…' : 'Cancelar' }}
+                </button>
               }
             </td>
           </tr>

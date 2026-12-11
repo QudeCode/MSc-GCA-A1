@@ -3,6 +3,9 @@
   <nav>
     <a routerLink="/recursos" routerLinkActive="activo">Recursos</a>
     <a routerLink="/mis-reservas" routerLinkActive="activo">Mis reservas</a>
+    @if (usuario()?.rol === 'RESPONSABLE') {
+      <a routerLink="/pendientes" routerLinkActive="activo">Pendientes</a>
+    }
   </nav>
   @if (usuario(); as u) {
     <span class="usuario">{{ u.nombre }} · {{ etiquetasRol[u.rol] }}</span>

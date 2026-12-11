@@ -37,6 +37,14 @@ export function fechaLegible(fecha: string): string {
   return FECHA_LEGIBLE.format(new Date(anio, mes - 1, dia));
 }
 
+/** "10:00–12:00" en una reserva de sala, "Día completo" en las demás. */
+export function horasDe(reserva: { hora_inicio: string | null; hora_fin: string | null }): string {
+  if (reserva.hora_inicio && reserva.hora_fin) {
+    return `${horaCorta(reserva.hora_inicio)}–${horaCorta(reserva.hora_fin)}`;
+  }
+  return 'Día completo';
+}
+
 /** "08:00:00" → "08:00". */
 export function horaCorta(hora: string): string {
   return hora.slice(0, 5);

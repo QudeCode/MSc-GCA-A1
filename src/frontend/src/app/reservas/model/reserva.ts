@@ -66,3 +66,9 @@ export interface Reserva {
   creada_en: string;
   se_puede_cancelar: boolean;
 }
+
+/** Cada elemento de GET /api/reservas/pendientes: la reserva y quién la pidió. */
+export interface Pendiente extends Reserva {
+  solicitante_id: number;
+  solicitante_nombre: string;
+}

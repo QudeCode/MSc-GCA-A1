@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CrearReservaDTO, Ocupacion, OcupacionMes, Reserva } from '../model/reserva';
+import { CrearReservaDTO, Ocupacion, OcupacionMes, Pendiente, Reserva } from '../model/reserva';
 
 @Injectable({ providedIn: 'root' })
 export class ReservasService {
@@ -28,5 +28,22 @@ export class ReservasService {
   /** Las reservas del usuario conectado, de la fecha más reciente a la más antigua. */
   mias(): Observable<Reserva[]> {
     return this.http.get<Reserva[]>('/api/reservas/mias');
+  }
+
+  cancelar(id: number): Observable<Reserva> {
+    return this.http.post<Reserva>(`/api/reservas/${id}/cancelar`, null);
+  }
+
+  /** Solo para responsables: las pendientes de todos que aún no han empezado. */
+  pendientes(): Observable<Pendiente[]> {
+    return this.http.get<Pendiente[]>('/api/reservas/pendientes');
+  }
+
+  aprobar(id: number): Observable<Reserva> {
+    return this.http.post<Reserva>(`/api/reservas/${id}/aprobar`, null);
+  }
+
+  rechazar(id: number, motivo: string): Observable<Reserva> {
+    return this.http.post<Reserva>(`/api/reservas/${id}/rechazar`, { motivo });
   }
 }

@@ -1,0 +1,71 @@
+<main>
+  <h1>Pendientes</h1>
+
+  @if (aviso(); as a) {
+    <p [class]="a.tipo" [attr.role]="a.tipo === 'error' ? 'alert' : 'status'">{{ a.texto }}</p>
+  }
+
+  @let l = lista();
+  @if (l.estado === 'cargando') {
+    <p>Cargando pendientes…</p>
+  } @else if (l.estado === 'error') {
+    <p class="error" role="alert">{{ l.mensaje }}</p>
+  } @else if (l.pendientes.length === 0) {
+    <p>No hay reservas pendientes.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Quién</th>
+          <th>Recurso</th>
+          <th>Cuándo</th>
+          <th>Motivo</th>
+          <th><span class="oculto">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of l.pendientes; track p.id) {
+          <tr>
+            <td>{{ p.solicitante_nombre }}</td>
+            <td>{{ p.recurso_nombre }}</td>
+            <td>
+              {{ fechaLegible(p.fecha) }}
+              <br />
+              <span class="horas">{{ horasDe(p) }}</span>
+            </td>
+            <td>{{ p.motivo }}</td>
+            <td class="acciones">
+              @if (rechazando() === p.id) {
+                <label>
+                  Motivo del rechazo
+                  <textarea
+                    rows="2"
+                    [value]="motivoRechazo()"
+                    (input)="motivoRechazo.set($any($event.target).value)"
+                  ></textarea>
+                </label>
+                <div class="botones">
+                  <button type="button" (click)="confirmarRechazo(p)" [disabled]="enCurso() !== null">
+                    {{ enCurso() === p.id ? 'Rechazando…' : 'Confirmar rechazo' }}
+                  </button>
+                  <button type="button" (click)="cerrarRechazo()" [disabled]="enCurso() !== null">
+                    Volver
+                  </button>
+                </div>
+              } @else {
+                <div class="botones">
+                  <button type="button" (click)="aprobar(p)" [disabled]="enCurso() !== null">
+                    {{ enCurso() === p.id ? 'Aprobando…' : 'Aprobar' }}
+                  </button>
+                  <button type="button" (click)="abrirRechazo(p)" [disabled]="enCurso() !== null">
+                    Rechazar
+                  </button>
+                </div>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</main>
