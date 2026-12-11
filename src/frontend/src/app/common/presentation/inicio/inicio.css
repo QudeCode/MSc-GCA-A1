@@ -1,0 +1,12 @@
+main {
+  font-family: system-ui, sans-serif;
+  padding: 2rem;
+}
+
+.ok {
+  color: #1a7f37;
+}
+
+.error {
+  color: #cf222e;
+}

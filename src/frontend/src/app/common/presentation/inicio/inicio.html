@@ -1,0 +1,22 @@
+<main>
+  <h1>Reservas de recursos compartidos</h1>
+
+  @let e = estado();
+  @if (e === undefined) {
+    <p>Comprobando el servidor…</p>
+  } @else if (!e.api) {
+    <p class="error">No se puede conectar con el servidor. Inténtalo de nuevo más tarde.</p>
+  } @else {
+    <ul>
+      <li>API: <span class="ok">responde</span></li>
+      <li>
+        Base de datos:
+        @if (e.baseDatos) {
+          <span class="ok">responde</span>
+        } @else {
+          <span class="error">no responde</span>
+        }
+      </li>
+    </ul>
+  }
+</main>
