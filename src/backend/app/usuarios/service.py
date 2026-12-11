@@ -53,6 +53,11 @@ def crear_usuario(usuario: str, nombre: str, contrasena: str, rol: Rol) -> Usuar
     )
 
 
+def obtener_por_ids(ids_usuario: set[int]) -> dict[int, Usuario]:
+    """Los usuarios con esos ids, por id."""
+    return {usuario.id: usuario for usuario in repository.buscar_por_ids(ids_usuario)}
+
+
 # --- Sesión ----------------------------------------------------------------
 
 

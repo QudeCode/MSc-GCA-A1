@@ -6,7 +6,7 @@ from sqlalchemy import Date, DateTime, Enum, ForeignKey, String, Time
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.database import Base
-from app.common.model import Conflicto, NoValido
+from app.common.model import Conflicto, NoEncontrado, NoValido, SinPermiso
 from app.recursos.model import Modalidad, TipoRecurso
 
 # --- Enumerados ------------------------------------------------------------
@@ -108,6 +108,19 @@ class ReservaDTO(BaseModel):
     se_puede_cancelar: bool
 
 
+class PendienteDTO(ReservaDTO):
+    """Una reserva pendiente tal como la ve el responsable: con quién la pidió."""
+
+    solicitante_id: int
+    solicitante_nombre: str
+
+
+class RechazarReservaDTO(BaseModel):
+    """Cuerpo de POST /api/reservas/{id}/rechazar. El motivo lo valida el service."""
+
+    motivo: str
+
+
 # --- Errores del dominio ---------------------------------------------------
 
 
@@ -172,6 +185,64 @@ class ReservaYaEmpezada(NoValido):
         super().__init__(
             "RESERVA_YA_EMPEZADA",
             "Esa reserva ya habría empezado. Elige una hora o un día posteriores.",
+        )
+
+
+class MotivoRechazoObligatorio(NoValido):
+    def __init__(self) -> None:
+        super().__init__("MOTIVO_RECHAZO_OBLIGATORIO", "Indica el motivo del rechazo.")
+
+
+class MotivoRechazoDemasiadoLargo(NoValido):
+    def __init__(self, maximo: int) -> None:
+        super().__init__(
+            "MOTIVO_RECHAZO_DEMASIADO_LARGO",
+            f"El motivo del rechazo no puede tener más de {maximo} caracteres.",
+        )
+
+
+class ReservaNoEncontrada(NoEncontrado):
+    def __init__(self) -> None:
+        super().__init__("RESERVA_NO_ENCONTRADA", "La reserva no existe.")
+
+
+class ReservaPropia(SinPermiso):
+    def __init__(self) -> None:
+        super().__init__(
+            "RESERVA_PROPIA", "No puedes aprobar ni rechazar tus propias reservas."
+        )
+
+
+class ReservaAjena(SinPermiso):
+    def __init__(self) -> None:
+        super().__init__("RESERVA_AJENA", "Solo quien pidió la reserva puede cancelarla.")
+
+
+class ReservaNoPendiente(Conflicto):
+    def __init__(self) -> None:
+        super().__init__(
+            "RESERVA_NO_PENDIENTE",
+            "La reserva ya no está pendiente: se ha resuelto o cancelado antes.",
+        )
+
+
+class ReservaNoCancelable(Conflicto):
+    def __init__(self) -> None:
+        super().__init__(
+            "RESERVA_NO_CANCELABLE",
+            "Solo se pueden cancelar las reservas pendientes o aprobadas.",
+        )
+
+
+class ReservaEmpezada(Conflicto):
+    """La reserva ya ha empezado: no se puede resolver ni cancelar.
+
+    Distinta de ReservaYaEmpezada, que es al crear: los datos pedidos no valen.
+    """
+
+    def __init__(self, accion: str) -> None:
+        super().__init__(
+            "RESERVA_EMPEZADA", f"La reserva ya ha empezado y no se puede {accion}."
         )
 
 

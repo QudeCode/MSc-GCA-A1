@@ -1,9 +1,48 @@
 from datetime import date
+from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.common.database import SessionLocal
-from app.reservas.model import ESTADOS_VIVOS, Reserva
+from app.reservas.model import ESTADOS_VIVOS, EstadoReserva, Reserva
+
+
+def buscar_por_id(id_reserva: int) -> Reserva | None:
+    with SessionLocal() as session:
+        return session.get(Reserva, id_reserva)
+
+
+def listar_pendientes_desde(fecha: date) -> list[Reserva]:
+    """Las reservas pendientes de esa fecha en adelante, por fecha y hora de inicio."""
+    consulta = (
+        select(Reserva)
+        .where(Reserva.estado == EstadoReserva.PENDIENTE, Reserva.fecha >= fecha)
+        .order_by(Reserva.fecha, Reserva.hora_inicio, Reserva.id)
+    )
+    with SessionLocal() as session:
+        return list(session.scalars(consulta))
+
+
+def cambiar_estado(
+    id_reserva: int,
+    estados_admitidos: tuple[EstadoReserva, ...],
+    nuevo_estado: EstadoReserva,
+    **campos: Any,
+) -> bool:
+    """Cambia el estado solo si la reserva sigue en uno de los estados admitidos.
+
+    Lo comprueba y lo cambia en una sola sentencia, así que si dos operaciones
+    llegan a la vez, solo la primera lo consigue. Devuelve si lo ha cambiado.
+    """
+    sentencia = (
+        update(Reserva)
+        .where(Reserva.id == id_reserva, Reserva.estado.in_(estados_admitidos))
+        .values(estado=nuevo_estado, **campos)
+    )
+    with SessionLocal() as session:
+        resultado = session.execute(sentencia)
+        session.commit()
+        return resultado.rowcount == 1
 
 
 def guardar(reserva: Reserva) -> Reserva:

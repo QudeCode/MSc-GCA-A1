@@ -19,14 +19,24 @@ from app.reservas.model import (
     HorasObligatorias,
     MotivoDemasiadoLargo,
     MotivoObligatorio,
+    MotivoRechazoDemasiadoLargo,
+    MotivoRechazoObligatorio,
     OcupacionDTO,
     OcupacionMesDTO,
+    PendienteDTO,
     RecursoOcupado,
     Reserva,
+    ReservaAjena,
     ReservaDTO,
+    ReservaEmpezada,
+    ReservaNoCancelable,
+    ReservaNoEncontrada,
+    ReservaNoPendiente,
+    ReservaPropia,
     ReservaYaEmpezada,
     TramoDTO,
 )
+from app.usuarios import service as usuarios_service
 from app.usuarios.model import Rol, Usuario
 
 # Las salas se reservan en tramos de una hora entre estas horas.
@@ -144,9 +154,126 @@ def _a_dto(reserva: Reserva, recurso: Recurso, ahora: datetime) -> ReservaDTO:
 
 def _se_puede_cancelar(reserva: Reserva, ahora: datetime) -> bool:
     """Pendiente o aprobada y sin empezar. Quién puede cancelarla lo decide quien cancela."""
-    return reserva.estado in ESTADOS_VIVOS and not _ha_empezado(
-        reserva.fecha, reserva.hora_inicio or INICIO_DIA_COMPLETO, ahora
+    return reserva.estado in ESTADOS_VIVOS and not _reserva_empezada(reserva, ahora)
+
+
+def _reserva_empezada(reserva: Reserva, ahora: datetime) -> bool:
+    return _ha_empezado(reserva.fecha, reserva.hora_inicio or INICIO_DIA_COMPLETO, ahora)
+
+
+def _dto_actualizado(id_reserva: int, ahora: datetime) -> ReservaDTO:
+    """La reserva tal como ha quedado tras cambiarla, con su recurso (aunque esté inactivo)."""
+    reserva = repository.buscar_por_id(id_reserva)
+    recurso = recursos_service.obtener_por_ids({reserva.recurso_id})[reserva.recurso_id]
+    return _a_dto(reserva, recurso, ahora)
+
+
+# --- Pendientes, aprobar y rechazar (solo responsables) --------------------
+# Que el usuario sea responsable lo exige el controller con exigir_responsable.
+
+
+def listar_pendientes() -> list[PendienteDTO]:
+    """Las pendientes de todos los usuarios que aún no han empezado, por fecha y hora.
+
+    Una pendiente cuyo inicio llega sin resolver sigue pendiente, pero deja de salir aquí.
+    """
+    ahora = common_service.ahora()
+    reservas = [
+        reserva
+        for reserva in repository.listar_pendientes_desde(ahora.date())
+        if not _reserva_empezada(reserva, ahora)
+    ]
+    recursos = recursos_service.obtener_por_ids({reserva.recurso_id for reserva in reservas})
+    solicitantes = usuarios_service.obtener_por_ids(
+        {reserva.solicitante_id for reserva in reservas}
     )
+    return [
+        PendienteDTO(
+            **_a_dto(reserva, recursos[reserva.recurso_id], ahora).model_dump(),
+            solicitante_id=reserva.solicitante_id,
+            solicitante_nombre=solicitantes[reserva.solicitante_id].nombre,
+        )
+        for reserva in reservas
+    ]
+
+
+def aprobar(id_reserva: int, responsable: Usuario) -> ReservaDTO:
+    ahora = common_service.ahora()
+    _comprobar_resoluble(id_reserva, responsable, ahora)
+    resuelta = repository.cambiar_estado(
+        id_reserva,
+        (EstadoReserva.PENDIENTE,),
+        EstadoReserva.APROBADA,
+        resuelta_por_id=responsable.id,
+        resuelta_en=common_service.a_utc(ahora),
+    )
+    if not resuelta:
+        # Otra operación la ha resuelto o cancelado entre la comprobación y el cambio.
+        raise ReservaNoPendiente()
+    return _dto_actualizado(id_reserva, ahora)
+
+
+def rechazar(id_reserva: int, motivo: str, responsable: Usuario) -> ReservaDTO:
+    ahora = common_service.ahora()
+    motivo = _comprobar_motivo_rechazo(motivo)
+    _comprobar_resoluble(id_reserva, responsable, ahora)
+    resuelta = repository.cambiar_estado(
+        id_reserva,
+        (EstadoReserva.PENDIENTE,),
+        EstadoReserva.RECHAZADA,
+        resuelta_por_id=responsable.id,
+        resuelta_en=common_service.a_utc(ahora),
+        motivo_rechazo=motivo,
+    )
+    if not resuelta:
+        raise ReservaNoPendiente()
+    return _dto_actualizado(id_reserva, ahora)
+
+
+def _comprobar_resoluble(id_reserva: int, responsable: Usuario, ahora: datetime) -> None:
+    """Existe, está pendiente, no es del propio responsable y no ha empezado."""
+    reserva = repository.buscar_por_id(id_reserva)
+    if reserva is None:
+        raise ReservaNoEncontrada()
+    if reserva.estado is not EstadoReserva.PENDIENTE:
+        raise ReservaNoPendiente()
+    if reserva.solicitante_id == responsable.id:
+        raise ReservaPropia()
+    if _reserva_empezada(reserva, ahora):
+        raise ReservaEmpezada("aprobar ni rechazar")
+
+
+def _comprobar_motivo_rechazo(motivo: str) -> str:
+    """Devuelve el motivo sin espacios a los lados, o lanza el error que toque."""
+    motivo = motivo.strip()
+    if not motivo:
+        raise MotivoRechazoObligatorio()
+    if len(motivo) > MAX_CARACTERES_MOTIVO:
+        raise MotivoRechazoDemasiadoLargo(MAX_CARACTERES_MOTIVO)
+    return motivo
+
+
+# --- Cancelar --------------------------------------------------------------
+
+
+def cancelar(id_reserva: int, usuario: Usuario) -> ReservaDTO:
+    """Solo quien la pidió, solo si está pendiente o aprobada y no ha empezado.
+
+    Un responsable tampoco cancela las de otros. No se guarda cuándo se canceló.
+    """
+    ahora = common_service.ahora()
+    reserva = repository.buscar_por_id(id_reserva)
+    if reserva is None:
+        raise ReservaNoEncontrada()
+    if reserva.solicitante_id != usuario.id:
+        raise ReservaAjena()
+    if reserva.estado not in ESTADOS_VIVOS:
+        raise ReservaNoCancelable()
+    if _reserva_empezada(reserva, ahora):
+        raise ReservaEmpezada("cancelar")
+    if not repository.cambiar_estado(id_reserva, ESTADOS_VIVOS, EstadoReserva.CANCELADA):
+        raise ReservaNoCancelable()
+    return _dto_actualizado(id_reserva, ahora)
 
 
 # --- Ocupación -------------------------------------------------------------

@@ -5,14 +5,22 @@ from fastapi import APIRouter, Body, Depends, Query, status
 
 from app.common import service as common_service
 from app.reservas import service
-from app.reservas.model import CrearReservaDTO, OcupacionDTO, OcupacionMesDTO, ReservaDTO
-from app.usuarios.controller import usuario_actual
+from app.reservas.model import (
+    CrearReservaDTO,
+    OcupacionDTO,
+    OcupacionMesDTO,
+    PendienteDTO,
+    RechazarReservaDTO,
+    ReservaDTO,
+)
+from app.usuarios.controller import exigir_responsable, usuario_actual
 from app.usuarios.model import Usuario
 
 # Todos los endpoints de reservas exigen sesión.
 router = APIRouter(prefix="/api", dependencies=[Depends(usuario_actual)])
 
 UsuarioActual = Annotated[Usuario, Depends(usuario_actual)]
+Responsable = Annotated[Usuario, Depends(exigir_responsable)]
 
 # Ejemplos válidos para /docs, con los recursos de los datos iniciales.
 # La fecha es la de mañana al arrancar el servidor, para que esté en plazo.
@@ -61,3 +69,25 @@ def crear(
 @router.get("/reservas/mias", response_model=list[ReservaDTO])
 def mias(usuario: UsuarioActual) -> list[ReservaDTO]:
     return service.listar_mias(usuario)
+
+
+@router.get("/reservas/pendientes", response_model=list[PendienteDTO])
+def pendientes(_: Responsable) -> list[PendienteDTO]:
+    return service.listar_pendientes()
+
+
+@router.post("/reservas/{id_reserva}/aprobar", response_model=ReservaDTO)
+def aprobar(id_reserva: int, responsable: Responsable) -> ReservaDTO:
+    return service.aprobar(id_reserva, responsable)
+
+
+@router.post("/reservas/{id_reserva}/rechazar", response_model=ReservaDTO)
+def rechazar(
+    id_reserva: int, datos: RechazarReservaDTO, responsable: Responsable
+) -> ReservaDTO:
+    return service.rechazar(id_reserva, datos.motivo, responsable)
+
+
+@router.post("/reservas/{id_reserva}/cancelar", response_model=ReservaDTO)
+def cancelar(id_reserva: int, usuario: UsuarioActual) -> ReservaDTO:
+    return service.cancelar(id_reserva, usuario)
