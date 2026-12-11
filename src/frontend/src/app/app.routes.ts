@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { ListaRecursos } from './recursos/presentation/lista-recursos/lista-recursos';
+import { MisReservas } from './reservas/presentation/mis-reservas/mis-reservas';
 import { PaginaRecurso } from './reservas/presentation/pagina-recurso/pagina-recurso';
 import { Login } from './usuarios/presentation/login/login';
 import { conSesionGuard, sinSesionGuard } from './usuarios/presentation/sesion.guards';
@@ -11,6 +12,7 @@ export const routes: Routes = [
   { path: 'recursos', component: ListaRecursos, canActivate: [conSesionGuard] },
   // La página de un recurso vive en reservas: compone su ficha, la ocupación y el formulario.
   { path: 'recursos/:id', component: PaginaRecurso, canActivate: [conSesionGuard] },
+  { path: 'mis-reservas', component: MisReservas, canActivate: [conSesionGuard] },
   // Cualquier otra ruta va al inicio, que sin sesión lleva al login.
   { path: '**', redirectTo: '' },
 ];

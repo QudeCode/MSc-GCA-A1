@@ -1,10 +1,11 @@
 import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { SesionService } from '../../data/sesion.service';
 import { ETIQUETAS_ROL } from '../../model/usuario';
 
 @Component({
   selector: 'app-cabecera',
+  imports: [RouterLink, RouterLinkActive],
   templateUrl: './cabecera.html',
   styleUrl: './cabecera.css',
 })

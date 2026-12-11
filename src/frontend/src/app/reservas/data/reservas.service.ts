@@ -24,4 +24,9 @@ export class ReservasService {
   crear(datos: CrearReservaDTO): Observable<Reserva> {
     return this.http.post<Reserva>('/api/reservas', datos);
   }
+
+  /** Las reservas del usuario conectado, de la fecha más reciente a la más antigua. */
+  mias(): Observable<Reserva[]> {
+    return this.http.get<Reserva[]>('/api/reservas/mias');
+  }
 }

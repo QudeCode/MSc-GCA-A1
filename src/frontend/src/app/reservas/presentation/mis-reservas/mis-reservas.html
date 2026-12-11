@@ -1,0 +1,48 @@
+<main>
+  <h1>Mis reservas</h1>
+
+  @let l = lista();
+  @if (l.estado === 'cargando') {
+    <p>Cargando reservas…</p>
+  } @else if (l.estado === 'error') {
+    <p class="error" role="alert">{{ l.mensaje }}</p>
+  } @else if (l.reservas.length === 0) {
+    <p>Todavía no tienes reservas.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Recurso</th>
+          <th>Fecha</th>
+          <th>Horas</th>
+          <th>Motivo</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of l.reservas; track r.id) {
+          <tr>
+            <td>{{ r.recurso_nombre }}</td>
+            <td>{{ fechaLegible(r.fecha) }}</td>
+            <td>
+              @if (r.hora_inicio && r.hora_fin) {
+                {{ horaCorta(r.hora_inicio) }}–{{ horaCorta(r.hora_fin) }}
+              } @else {
+                Día completo
+              }
+            </td>
+            <td>{{ r.motivo }}</td>
+            <td>
+              <span [class]="'estado ' + r.estado.toLowerCase()">
+                {{ etiquetasEstado[r.estado] }}
+              </span>
+              @if (r.estado === 'RECHAZADA' && r.motivo_rechazo) {
+                <p class="rechazo">Motivo del rechazo: {{ r.motivo_rechazo }}</p>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</main>

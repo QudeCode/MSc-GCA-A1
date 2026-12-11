@@ -24,6 +24,19 @@ export function sumarMeses(mes: string, meses: number): string {
   return `${resultado.getFullYear()}-${String(resultado.getMonth() + 1).padStart(2, '0')}`;
 }
 
+const FECHA_LEGIBLE = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** "2026-12-15" → "mar, 15 dic 2026". */
+export function fechaLegible(fecha: string): string {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  return FECHA_LEGIBLE.format(new Date(anio, mes - 1, dia));
+}
+
 /** "08:00:00" → "08:00". */
 export function horaCorta(hora: string): string {
   return hora.slice(0, 5);
