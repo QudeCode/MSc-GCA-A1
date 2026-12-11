@@ -1,0 +1,7 @@
+<header>
+  <span class="titulo">Reservas</span>
+  @if (usuario(); as u) {
+    <span class="usuario">{{ u.nombre }} · {{ etiquetasRol[u.rol] }}</span>
+  }
+  <button type="button" (click)="cerrarSesion()">Cerrar sesión</button>
+</header>

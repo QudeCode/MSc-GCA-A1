@@ -1,0 +1,23 @@
+<main>
+  <h1>Reservas de recursos compartidos</h1>
+
+  <form [formGroup]="formulario" (ngSubmit)="entrar()">
+    <label>
+      Usuario
+      <input formControlName="usuario" autocomplete="username" />
+    </label>
+
+    <label>
+      Contraseña
+      <input type="password" formControlName="contrasena" autocomplete="current-password" />
+    </label>
+
+    @if (error(); as mensaje) {
+      <p class="error" role="alert">{{ mensaje }}</p>
+    }
+
+    <button type="submit" [disabled]="formulario.invalid || enviando()">
+      {{ enviando() ? 'Entrando…' : 'Entrar' }}
+    </button>
+  </form>
+</main>
