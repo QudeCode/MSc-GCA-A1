@@ -7,10 +7,11 @@ import { RecursosService } from '../../../recursos/data/recursos.service';
 import { Recurso } from '../../../recursos/model/recurso';
 import { FichaRecurso } from '../../../recursos/presentation/ficha-recurso/ficha-recurso';
 import { ReservasService } from '../../data/reservas.service';
-import { DIAS_DE_ANTELACION, Ocupacion } from '../../model/reserva';
+import { DIAS_DE_ANTELACION, Ocupacion, OcupacionMes } from '../../model/reserva';
+import { Calendario } from '../calendario/calendario';
 import { FormularioReserva } from '../formulario-reserva/formulario-reserva';
 import { VistaOcupacion } from '../ocupacion/ocupacion';
-import { fechaIso, sumarDias } from '../formato';
+import { fechaIso, mesDe, sumarDias } from '../formato';
 
 type Carga<T> =
   | { estado: 'cargando' }
@@ -34,7 +35,7 @@ function comoCarga<T>(peticion: Observable<T>): Observable<Carga<T>> {
  */
 @Component({
   selector: 'app-pagina-recurso',
-  imports: [RouterLink, FichaRecurso, VistaOcupacion, FormularioReserva],
+  imports: [RouterLink, FichaRecurso, Calendario, VistaOcupacion, FormularioReserva],
   templateUrl: './pagina-recurso.html',
   styleUrl: './pagina-recurso.css',
 })
@@ -48,6 +49,10 @@ export class PaginaRecurso {
   protected readonly ultimoDia = fechaIso(sumarDias(new Date(), DIAS_DE_ANTELACION));
 
   protected readonly fecha = signal(this.hoy);
+  /** Mes que muestra el calendario, AAAA-MM. Puede no ser el de la fecha elegida. */
+  protected readonly mes = signal(mesDe(this.hoy));
+  protected readonly mesMinimo = mesDe(this.hoy);
+  protected readonly mesMaximo = mesDe(this.ultimoDia);
   private readonly recargas = signal(0);
 
   private readonly idRecurso = toSignal(
@@ -74,10 +79,35 @@ export class PaginaRecurso {
     { initialValue: CARGANDO as Carga<Ocupacion> },
   );
 
+  // Días del mes que muestra el calendario. Se vuelve a pedir al cambiar de
+  // mes o tras reservar, porque la reserva puede dejar un día lleno.
+  protected readonly ocupacionMes = toSignal(
+    toObservable(
+      computed(() => ({ id: this.idRecurso(), mes: this.mes(), recarga: this.recargas() })),
+    ).pipe(
+      switchMap(({ id, mes }) =>
+        comoCarga<OcupacionMes>(this.reservasService.ocupacionMes(id, mes)),
+      ),
+    ),
+    { initialValue: CARGANDO as Carga<OcupacionMes> },
+  );
+
+  /** Días que recibe el calendario: vacío mientras carga o si falla. */
+  protected readonly diasDelMes = computed(() => {
+    const carga = this.ocupacionMes();
+    return carga.estado === 'listo' ? carga.valor.dias : [];
+  });
+
   protected cambiarFecha(valor: string): void {
-    // El navegador deja escribir fechas fuera de min y max: se ignoran.
-    if (valor && valor >= this.hoy && valor <= this.ultimoDia) {
+    // El calendario solo deja elegir días en plazo; se comprueba por si acaso.
+    if (valor >= this.hoy && valor <= this.ultimoDia) {
       this.fecha.set(valor);
+    }
+  }
+
+  protected cambiarMes(mes: string): void {
+    if (mes >= this.mesMinimo && mes <= this.mesMaximo) {
+      this.mes.set(mes);
     }
   }
 

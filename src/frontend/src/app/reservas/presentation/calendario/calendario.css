@@ -1,0 +1,90 @@
+.calendario {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.titulo {
+  font-weight: bold;
+  text-transform: capitalize;
+}
+
+.cabecera button {
+  border: none;
+  background: none;
+  font-size: 1.25rem;
+  cursor: pointer;
+  padding: 0 0.5rem;
+}
+
+.cabecera button:disabled {
+  color: #d0d7de;
+  cursor: default;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(7, 2.25rem);
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.dia-semana {
+  font-size: 0.8rem;
+  color: #57606a;
+}
+
+.dia {
+  height: 2.25rem;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dia:disabled {
+  border-color: transparent;
+  background: none;
+  color: #afb8c1;
+  cursor: default;
+}
+
+.dia.ocupado {
+  background: #ffebe9;
+  border-color: #cf222e;
+  color: #cf222e;
+}
+
+.dia.seleccionado {
+  outline: 2px solid #0969da;
+  outline-offset: 1px;
+  font-weight: bold;
+}
+
+.leyenda {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: #57606a;
+  margin: 0.5rem 0 0;
+}
+
+.muestra {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 2px;
+}
+
+.muestra.ocupado {
+  background: #ffebe9;
+  border: 1px solid #cf222e;
+}

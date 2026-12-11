@@ -1,0 +1,32 @@
+<div class="calendario">
+  <div class="cabecera">
+    <button type="button" (click)="irAMes(-1)" [disabled]="!hayAnterior()" aria-label="Mes anterior">‹</button>
+    <span class="titulo">{{ titulo() }}</span>
+    <button type="button" (click)="irAMes(1)" [disabled]="!haySiguiente()" aria-label="Mes siguiente">›</button>
+  </div>
+
+  <div class="rejilla">
+    @for (d of diasSemana; track $index) {
+      <span class="dia-semana">{{ d }}</span>
+    }
+    @for (h of huecos(); track $index) {
+      <span></span>
+    }
+    @for (c of celdas(); track c.fecha) {
+      <button
+        type="button"
+        class="dia"
+        [class.ocupado]="c.ocupado"
+        [class.seleccionado]="c.fecha === seleccionada()"
+        [disabled]="!c.disponible"
+        [attr.aria-pressed]="c.fecha === seleccionada()"
+        [attr.aria-label]="c.fecha + (c.ocupado ? ', ocupado' : '')"
+        (click)="elegirFecha.emit(c.fecha)"
+      >
+        {{ c.numero }}
+      </button>
+    }
+  </div>
+
+  <p class="leyenda"><span class="muestra ocupado"></span> Ocupado todo el día</p>
+</div>

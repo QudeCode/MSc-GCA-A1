@@ -64,6 +64,19 @@ class OcupacionDTO(BaseModel):
     tramos: list[TramoDTO]
 
 
+class DiaOcupacionDTO(BaseModel):
+    fecha: date
+    ocupado: bool
+
+
+class OcupacionMesDTO(BaseModel):
+    """Para cada día del mes dentro del plazo, si está ocupado del todo."""
+
+    mes: str
+    modalidad: Modalidad
+    dias: list[DiaOcupacionDTO]
+
+
 class CrearReservaDTO(BaseModel):
     """Cuerpo de POST /api/reservas. Las horas solo en las salas.
 

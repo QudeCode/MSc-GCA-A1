@@ -1,11 +1,11 @@
 from datetime import date, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, status
+from fastapi import APIRouter, Body, Depends, Query, status
 
 from app.common import service as common_service
 from app.reservas import service
-from app.reservas.model import CrearReservaDTO, OcupacionDTO, ReservaDTO
+from app.reservas.model import CrearReservaDTO, OcupacionDTO, OcupacionMesDTO, ReservaDTO
 from app.usuarios.controller import usuario_actual
 from app.usuarios.model import Usuario
 
@@ -39,6 +39,15 @@ _EJEMPLOS_CREAR = {
 @router.get("/recursos/{id_recurso}/ocupacion", response_model=OcupacionDTO)
 def ocupacion(id_recurso: int, fecha: date) -> OcupacionDTO:
     return service.consultar_ocupacion(id_recurso, fecha)
+
+
+@router.get("/recursos/{id_recurso}/ocupacion/mes", response_model=OcupacionMesDTO)
+def ocupacion_mes(
+    id_recurso: int,
+    mes: Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", examples=["2026-12"])],
+) -> OcupacionMesDTO:
+    anio, numero_mes = (int(parte) for parte in mes.split("-"))
+    return service.consultar_ocupacion_mes(id_recurso, anio, numero_mes)
 
 
 @router.post("/reservas", response_model=ReservaDTO, status_code=status.HTTP_201_CREATED)

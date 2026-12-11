@@ -29,6 +29,19 @@ export interface Ocupacion {
   tramos: Tramo[];
 }
 
+/** Un día del mes: ocupado si no le queda ningún tramo libre. */
+export interface DiaOcupacion {
+  fecha: string;
+  ocupado: boolean;
+}
+
+/** Respuesta de GET /api/recursos/{id}/ocupacion/mes. Solo trae los días en plazo. */
+export interface OcupacionMes {
+  mes: string;
+  modalidad: Modalidad;
+  dias: DiaOcupacion[];
+}
+
 /** Cuerpo de POST /api/reservas. Las horas, solo en las salas. */
 export interface CrearReservaDTO {
   recurso_id: number;

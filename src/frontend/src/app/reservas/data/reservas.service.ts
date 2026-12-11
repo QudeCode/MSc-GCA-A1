@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CrearReservaDTO, Ocupacion, Reserva } from '../model/reserva';
+import { CrearReservaDTO, Ocupacion, OcupacionMes, Reserva } from '../model/reserva';
 
 @Injectable({ providedIn: 'root' })
 export class ReservasService {
@@ -11,6 +11,13 @@ export class ReservasService {
   ocupacion(idRecurso: number, fecha: string): Observable<Ocupacion> {
     return this.http.get<Ocupacion>(`/api/recursos/${idRecurso}/ocupacion`, {
       params: { fecha },
+    });
+  }
+
+  /** Para cada día del mes (AAAA-MM) dentro del plazo, si está ocupado del todo. */
+  ocupacionMes(idRecurso: number, mes: string): Observable<OcupacionMes> {
+    return this.http.get<OcupacionMes>(`/api/recursos/${idRecurso}/ocupacion/mes`, {
+      params: { mes },
     });
   }
 

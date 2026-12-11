@@ -12,6 +12,18 @@ export function sumarDias(fecha: Date, dias: number): Date {
   return resultado;
 }
 
+/** "2026-12-15" → "2026-12". */
+export function mesDe(fecha: string): string {
+  return fecha.slice(0, 7);
+}
+
+/** "2026-12" + 1 → "2027-01". */
+export function sumarMeses(mes: string, meses: number): string {
+  const [anio, numero] = mes.split('-').map(Number);
+  const resultado = new Date(anio, numero - 1 + meses, 1);
+  return `${resultado.getFullYear()}-${String(resultado.getMonth() + 1).padStart(2, '0')}`;
+}
+
 /** "08:00:00" → "08:00". */
 export function horaCorta(hora: string): string {
   return hora.slice(0, 5);

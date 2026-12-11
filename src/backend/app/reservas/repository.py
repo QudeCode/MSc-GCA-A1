@@ -24,6 +24,22 @@ def listar_de_solicitante(id_usuario: int) -> list[Reserva]:
         return list(session.scalars(consulta))
 
 
+def listar_vivas_entre(id_recurso: int, desde: date, hasta: date) -> list[Reserva]:
+    """Las reservas pendientes o aprobadas de un recurso entre dos fechas, las dos incluidas."""
+    consulta = (
+        select(Reserva)
+        .where(
+            Reserva.recurso_id == id_recurso,
+            Reserva.fecha >= desde,
+            Reserva.fecha <= hasta,
+            Reserva.estado.in_(ESTADOS_VIVOS),
+        )
+        .order_by(Reserva.fecha, Reserva.hora_inicio, Reserva.id)
+    )
+    with SessionLocal() as session:
+        return list(session.scalars(consulta))
+
+
 def listar_vivas(id_recurso: int, fecha: date) -> list[Reserva]:
     """Las reservas pendientes o aprobadas de un recurso en una fecha."""
     consulta = (

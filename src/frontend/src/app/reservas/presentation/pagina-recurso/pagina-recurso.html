@@ -11,16 +11,19 @@
 
     <section>
       <h2>Ocupación</h2>
-      <label class="fecha">
-        Día
-        <input
-          type="date"
-          [min]="hoy"
-          [max]="ultimoDia"
-          [value]="fecha()"
-          (change)="cambiarFecha($any($event.target).value)"
-        />
-      </label>
+      <app-calendario
+        [mes]="mes()"
+        [dias]="diasDelMes()"
+        [seleccionada]="fecha()"
+        [mesMinimo]="mesMinimo"
+        [mesMaximo]="mesMaximo"
+        (elegirFecha)="cambiarFecha($event)"
+        (cambiarMes)="cambiarMes($event)"
+      />
+      @let om = ocupacionMes();
+      @if (om.estado === 'error') {
+        <p class="error" role="alert">{{ om.mensaje }}</p>
+      }
 
       @let o = ocupacion();
       @if (o.estado === 'cargando') {

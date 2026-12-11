@@ -1,3 +1,5 @@
+import calendar
+from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 
 from app.common import service as common_service
@@ -7,6 +9,7 @@ from app.reservas import repository
 from app.reservas.model import (
     ESTADOS_VIVOS,
     CrearReservaDTO,
+    DiaOcupacionDTO,
     EstadoReserva,
     FechaFueraDePlazo,
     HoraNoEnPunto,
@@ -17,6 +20,7 @@ from app.reservas.model import (
     MotivoDemasiadoLargo,
     MotivoObligatorio,
     OcupacionDTO,
+    OcupacionMesDTO,
     RecursoOcupado,
     Reserva,
     ReservaDTO,
@@ -158,16 +162,51 @@ def consultar_ocupacion(id_recurso: int, fecha: date) -> OcupacionDTO:
     _comprobar_plazo(fecha, ahora.date())
     recurso = recursos_service.obtener_activo(id_recurso)
     reservas = repository.listar_vivas(id_recurso, fecha)
+    tramos = _tramos_del_dia(recurso, fecha, reservas, ahora)
+    return OcupacionDTO(fecha=fecha, modalidad=recurso.modalidad, tramos=tramos)
 
+
+def consultar_ocupacion_mes(id_recurso: int, anio: int, mes: int) -> OcupacionMesDTO:
+    """Para cada día del mes dentro del plazo, si está ocupado del todo.
+
+    Un día está ocupado si no le queda ningún tramo libre: en una sala, los
+    doce; en un vehículo o un equipo, el único. Usa las mismas reglas que la
+    ocupación de un día. Si ningún día del mes está en plazo, FechaFueraDePlazo.
+    """
+    ahora = common_service.ahora()
+    hoy = ahora.date()
+    primero = date(anio, mes, 1)
+    ultimo = date(anio, mes, calendar.monthrange(anio, mes)[1])
+    desde = max(primero, hoy)
+    hasta = min(ultimo, hoy + timedelta(days=DIAS_DE_ANTELACION))
+    if desde > hasta:
+        raise FechaFueraDePlazo()
+
+    recurso = recursos_service.obtener_activo(id_recurso)
+    reservas_por_dia: dict[date, list[Reserva]] = defaultdict(list)
+    for reserva in repository.listar_vivas_entre(id_recurso, desde, hasta):
+        reservas_por_dia[reserva.fecha].append(reserva)
+
+    dias = []
+    fecha = desde
+    while fecha <= hasta:
+        tramos = _tramos_del_dia(recurso, fecha, reservas_por_dia[fecha], ahora)
+        dias.append(DiaOcupacionDTO(fecha=fecha, ocupado=not any(t.libre for t in tramos)))
+        fecha += timedelta(days=1)
+
+    return OcupacionMesDTO(mes=f"{anio:04d}-{mes:02d}", modalidad=recurso.modalidad, dias=dias)
+
+
+def _tramos_del_dia(
+    recurso: Recurso, fecha: date, reservas: list[Reserva], ahora: datetime
+) -> list[TramoDTO]:
+    """Los tramos de un día con las reservas vivas de ese día."""
     if recurso.modalidad is Modalidad.POR_HORAS:
-        tramos = [
+        return [
             _tramo_de_sala(fecha, time(hora), time(hora + 1), reservas, ahora)
             for hora in range(HORA_APERTURA, HORA_CIERRE)
         ]
-    else:
-        tramos = [_tramo_de_dia_completo(fecha, reservas, ahora)]
-
-    return OcupacionDTO(fecha=fecha, modalidad=recurso.modalidad, tramos=tramos)
+    return [_tramo_de_dia_completo(fecha, reservas, ahora)]
 
 
 def _tramo_de_sala(
