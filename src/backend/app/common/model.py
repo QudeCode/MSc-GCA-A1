@@ -33,3 +33,7 @@ class SinPermiso(ErrorDominio):
 
 class NoEncontrado(ErrorDominio):
     """Lo que se pide no existe o no está disponible."""
+
+
+class NoValido(ErrorDominio):
+    """La petición tiene la forma correcta, pero sus datos no cumplen una regla."""

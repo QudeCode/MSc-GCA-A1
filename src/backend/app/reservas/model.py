@@ -6,6 +6,7 @@ from sqlalchemy import Date, DateTime, Enum, ForeignKey, String, Time
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.database import Base
+from app.common.model import NoValido
 from app.recursos.model import Modalidad
 
 # --- Enumerados ------------------------------------------------------------
@@ -61,3 +62,13 @@ class OcupacionDTO(BaseModel):
     fecha: date
     modalidad: Modalidad
     tramos: list[TramoDTO]
+
+
+# --- Errores del dominio ---------------------------------------------------
+
+
+class FechaFueraDePlazo(NoValido):
+    def __init__(self) -> None:
+        super().__init__(
+            "FECHA_FUERA_DE_PLAZO", "La fecha debe estar entre hoy y dentro de 30 días."
+        )

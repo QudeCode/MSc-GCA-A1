@@ -9,6 +9,7 @@ from app.common.model import (
     ErrorDTO,
     NoAutenticado,
     NoEncontrado,
+    NoValido,
     SaludDTO,
     SinPermiso,
 )
@@ -30,6 +31,7 @@ ESTADO_POR_CATEGORIA: dict[type[ErrorDominio], int] = {
     NoAutenticado: status.HTTP_401_UNAUTHORIZED,
     SinPermiso: status.HTTP_403_FORBIDDEN,
     NoEncontrado: status.HTTP_404_NOT_FOUND,
+    NoValido: 422,
 }
 
 # Partes de "loc" que no son el nombre de un campo.
