@@ -12,10 +12,10 @@ Es un trabajo de máster. El diseño completo está en `docs/`:
 
 Por ahora solo existen los esqueletos:
 
-- **Backend:** la aplicación FastAPI, la conexión a SQLite, un endpoint de salud, la entidad `Usuario` y el script de datos iniciales.
+- **Backend:** la aplicación FastAPI, la conexión a SQLite, un endpoint de salud, la entidad `Usuario`, el script de datos iniciales, el inicio de sesión con JWT y la forma común de los errores.
 - **Frontend:** el proyecto Angular, con una página de inicio que consulta el endpoint de salud y muestra si responden la API y la base de datos.
 
-Todavía no hay recursos, reservas, inicio de sesión ni lógica de negocio.
+Todavía no hay recursos ni reservas, y el frontend aún no tiene inicio de sesión.
 
 ## Arquitectura
 
@@ -83,11 +83,50 @@ curl http://127.0.0.1:8000/api/salud
 
 Responde `{"base_datos": true}` si la base de datos contesta, o `{"base_datos": false}` con el código 503 si no.
 
+### Endpoints
+
+| Método y ruta | Sesión | Qué hace |
+|---|---|---|
+| `GET /api/salud` | No | Dice si la base de datos responde. |
+| `POST /api/auth/login` | No | Recibe `{"usuario", "contrasena"}` y devuelve `{"token", "usuario": {"id", "usuario", "nombre", "rol"}}`. |
+| `GET /api/usuarios/yo` | Sí | Devuelve el usuario del token. |
+
+El token es un JWT de 8 horas que se envía en cada petición con la cabecera `Authorization: Bearer <token>`. El servidor no guarda las sesiones. En `/docs` se puede probar con el botón «Authorize».
+
+Ejemplo:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"usuario":"raul.quiros","contrasena":"Reservas2026"}'
+
+curl -s http://127.0.0.1:8000/api/usuarios/yo -H "Authorization: Bearer <token>"
+```
+
+### Errores
+
+Todos los errores tienen la misma forma, `{"codigo": "...", "mensaje": "..."}`. El mensaje está en español y está pensado para mostrarse tal cual.
+
+| Código | HTTP | Cuándo |
+|---|---|---|
+| `CREDENCIALES_INVALIDAS` | 401 | Usuario o contraseña incorrectos en el login. |
+| `SESION_REQUERIDA` | 401 | Falta el token en un endpoint con sesión. |
+| `SESION_CADUCADA` | 401 | El token ha pasado sus 8 horas. |
+| `SESION_INVALIDA` | 401 | El token está mal formado o mal firmado, o su usuario ya no existe. |
+| `PERMISO_DENEGADO` | 403 | El endpoint exige el rol RESPONSABLE. |
+| `VALIDACION` | 422 | La petición no tiene la forma esperada. |
+| `NO_ENCONTRADO` | 404 | La ruta no existe. |
+| `METODO_NO_PERMITIDO` | 405 | La ruta no admite ese método. |
+| `ERROR_INTERNO` | 500 | Error no previsto. El detalle solo queda en el log del servidor. |
+
 ### Configuración
 
 | Variable de entorno | Para qué sirve | Valor por defecto |
 |---|---|---|
 | `RESERVAS_DB_PATH` | Ruta del fichero SQLite | `src/backend/reservas.db` |
+| `RESERVAS_JWT_SECRET` | Clave con la que se firman los tokens | Una clave fija de desarrollo, escrita en el código |
+
+La clave por defecto solo sirve para desarrollo en local: fuera de local hay que definir `RESERVAS_JWT_SECRET` con un valor propio. Si cambia la clave, los tokens emitidos con la anterior dejan de valer.
 
 Ejemplo:
 
@@ -121,8 +160,8 @@ El servidor de desarrollo reenvía las peticiones a `/api` al backend en `http:/
     │       ├── main.py       # aplicación FastAPI; crea las tablas al arrancar
     │       ├── seed.py       # datos iniciales (python -m app.seed)
     │       ├── entidades.py  # registra todas las entidades para crear las tablas
-    │       ├── common/       # conexión a la base de datos y endpoint de salud
-    │       ├── usuarios/     # entidad Usuario y enumerado Rol
+    │       ├── common/       # base de datos, endpoint de salud y errores comunes
+    │       ├── usuarios/     # entidad Usuario, inicio de sesión y control de rol
     │       ├── recursos/
     │       └── reservas/
     └── frontend/             # proyecto Angular 22

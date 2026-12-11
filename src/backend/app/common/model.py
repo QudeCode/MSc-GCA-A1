@@ -3,3 +3,29 @@ from pydantic import BaseModel
 
 class SaludDTO(BaseModel):
     base_datos: bool
+
+
+class ErrorDTO(BaseModel):
+    """Forma común de todas las respuestas de error."""
+
+    codigo: str
+    mensaje: str
+
+
+# Errores del dominio. Los services los lanzan sin saber nada de HTTP;
+# el controller de common los traduce al código HTTP según su categoría.
+
+
+class ErrorDominio(Exception):
+    def __init__(self, codigo: str, mensaje: str) -> None:
+        super().__init__(mensaje)
+        self.codigo = codigo
+        self.mensaje = mensaje
+
+
+class NoAutenticado(ErrorDominio):
+    """No hay sesión o no es válida."""
+
+
+class SinPermiso(ErrorDominio):
+    """Hay sesión, pero el usuario no puede hacer la operación."""
