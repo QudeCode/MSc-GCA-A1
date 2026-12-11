@@ -1,0 +1,86 @@
+@startuml clases
+title Diagrama de clases - Reservas de recursos compartidos
+
+skinparam classAttributeIconSize 0
+skinparam linetype polyline
+skinparam nodesep 60
+skinparam ranksep 60
+hide empty members
+
+package usuarios {
+  class Usuario {
+    usuario : String
+    nombre : String
+    contrasena_hash : String
+    rol : Rol
+  }
+
+  enum Rol {
+    TRABAJADOR
+    RESPONSABLE
+  }
+}
+
+package recursos {
+  abstract class Recurso {
+    nombre : String
+    descripcion : String
+    ubicacion : String
+    activo : Boolean
+    {abstract} modalidad() : Modalidad
+  }
+
+  class Sala {
+    capacidad : Integer
+    modalidad() = POR_HORAS
+  }
+
+  class Vehiculo {
+    matricula : String
+    modalidad() = DIA_COMPLETO
+  }
+
+  class Equipo {
+    numero_serie : String
+    modalidad() = DIA_COMPLETO
+  }
+
+  enum Modalidad {
+    POR_HORAS
+    DIA_COMPLETO
+  }
+
+  Recurso <|-- Sala
+  Recurso <|-- Vehiculo
+  Recurso <|-- Equipo
+}
+
+package reservas {
+  class Reserva {
+    fecha : Date
+    hora_inicio : Time [0..1]
+    hora_fin : Time [0..1]
+    motivo : String
+    estado : EstadoReserva
+    motivo_rechazo : String [0..1]
+    resuelta_en : DateTime [0..1]
+    creada_en : DateTime
+  }
+
+  enum EstadoReserva {
+    PENDIENTE
+    APROBADA
+    RECHAZADA
+    CANCELADA
+  }
+}
+
+Reserva "*" -down-> "1" Recurso
+Reserva "*" -left-> "1" Usuario : solicitante
+Reserva "*" -left-> "0..1" Usuario : resuelta_por
+
+Reserva -[hidden]right- EstadoReserva
+Usuario -[hidden]down- Rol
+Recurso -[hidden]right- Modalidad
+
+@enduml

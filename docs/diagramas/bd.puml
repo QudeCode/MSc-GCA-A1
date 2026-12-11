@@ -1,0 +1,51 @@
+@startuml bd
+title Esquema de base de datos (SQLite) - Reservas de recursos compartidos
+
+hide circle
+skinparam linetype polyline
+skinparam nodesep 60
+skinparam ranksep 60
+
+entity usuario {
+  * id : INTEGER <<PK>>
+  --
+  * usuario : VARCHAR <<UNIQUE>>
+  * nombre : VARCHAR
+  * contrasena_hash : VARCHAR
+  * rol : VARCHAR
+}
+
+entity recurso {
+  * id : INTEGER <<PK>>
+  --
+  * tipo : VARCHAR
+  * nombre : VARCHAR
+  * descripcion : VARCHAR
+  * ubicacion : VARCHAR
+  * activo : BOOLEAN
+  capacidad : INTEGER
+  matricula : VARCHAR
+  numero_serie : VARCHAR
+}
+
+entity reserva {
+  * id : INTEGER <<PK>>
+  --
+  * recurso_id : INTEGER <<FK>>
+  * solicitante_id : INTEGER <<FK>>
+  resuelta_por_id : INTEGER <<FK>>
+  * fecha : DATE
+  hora_inicio : TIME
+  hora_fin : TIME
+  * motivo : VARCHAR
+  * estado : VARCHAR
+  motivo_rechazo : VARCHAR
+  resuelta_en : DATETIME
+  * creada_en : DATETIME
+}
+
+reserva }o-down-|| recurso : recurso_id
+reserva }o-left-|| usuario : solicitante_id
+reserva }o-left-o| usuario : resuelta_por_id
+
+@enduml
