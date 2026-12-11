@@ -21,3 +21,11 @@ def listar(activo: bool, tipo: TipoRecurso | None = None) -> list[Recurso]:
 def buscar_por_id(id_recurso: int) -> Recurso | None:
     with SessionLocal() as session:
         return session.get(Recurso, id_recurso)
+
+
+def buscar_por_ids(ids_recurso: set[int]) -> list[Recurso]:
+    """Los recursos con esos ids, activos o no."""
+    if not ids_recurso:
+        return []
+    with SessionLocal() as session:
+        return list(session.scalars(select(Recurso).where(Recurso.id.in_(ids_recurso))))

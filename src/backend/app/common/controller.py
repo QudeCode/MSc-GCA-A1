@@ -5,6 +5,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.common import service
 from app.common.model import (
+    Conflicto,
     ErrorDominio,
     ErrorDTO,
     NoAutenticado,
@@ -32,6 +33,7 @@ ESTADO_POR_CATEGORIA: dict[type[ErrorDominio], int] = {
     SinPermiso: status.HTTP_403_FORBIDDEN,
     NoEncontrado: status.HTTP_404_NOT_FOUND,
     NoValido: 422,
+    Conflicto: status.HTTP_409_CONFLICT,
 }
 
 # Partes de "loc" que no son el nombre de un campo.

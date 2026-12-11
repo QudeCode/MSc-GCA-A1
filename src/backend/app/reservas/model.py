@@ -6,8 +6,8 @@ from sqlalchemy import Date, DateTime, Enum, ForeignKey, String, Time
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.database import Base
-from app.common.model import NoValido
-from app.recursos.model import Modalidad
+from app.common.model import Conflicto, NoValido
+from app.recursos.model import Modalidad, TipoRecurso
 
 # --- Enumerados ------------------------------------------------------------
 
@@ -64,6 +64,37 @@ class OcupacionDTO(BaseModel):
     tramos: list[TramoDTO]
 
 
+class CrearReservaDTO(BaseModel):
+    """Cuerpo de POST /api/reservas. Las horas solo en las salas.
+
+    Aquí solo se valida la forma; las reglas (motivo, horas, plazo...) las
+    comprueba el service, cada una con su propio error.
+    """
+
+    recurso_id: int
+    fecha: date
+    motivo: str
+    hora_inicio: time | None = None
+    hora_fin: time | None = None
+
+
+class ReservaDTO(BaseModel):
+    """Una reserva tal como la ve su solicitante."""
+
+    id: int
+    recurso_id: int
+    recurso_nombre: str
+    recurso_tipo: TipoRecurso
+    fecha: date
+    hora_inicio: time | None
+    hora_fin: time | None
+    motivo: str
+    estado: EstadoReserva
+    motivo_rechazo: str | None
+    creada_en: datetime
+    se_puede_cancelar: bool
+
+
 # --- Errores del dominio ---------------------------------------------------
 
 
@@ -71,4 +102,69 @@ class FechaFueraDePlazo(NoValido):
     def __init__(self) -> None:
         super().__init__(
             "FECHA_FUERA_DE_PLAZO", "La fecha debe estar entre hoy y dentro de 30 días."
+        )
+
+
+class MotivoObligatorio(NoValido):
+    def __init__(self) -> None:
+        super().__init__("MOTIVO_OBLIGATORIO", "Indica el motivo de la reserva.")
+
+
+class MotivoDemasiadoLargo(NoValido):
+    def __init__(self, maximo: int) -> None:
+        super().__init__(
+            "MOTIVO_DEMASIADO_LARGO", f"El motivo no puede tener más de {maximo} caracteres."
+        )
+
+
+class HorasObligatorias(NoValido):
+    def __init__(self) -> None:
+        super().__init__(
+            "HORAS_OBLIGATORIAS", "Para reservar una sala indica la hora de inicio y la de fin."
+        )
+
+
+class HorasNoAdmitidas(NoValido):
+    def __init__(self) -> None:
+        super().__init__(
+            "HORAS_NO_ADMITIDAS",
+            "Los vehículos y los equipos se reservan por días completos, sin horas.",
+        )
+
+
+class HoraNoEnPunto(NoValido):
+    def __init__(self) -> None:
+        super().__init__(
+            "HORA_NO_EN_PUNTO", "Las horas deben ser en punto, por ejemplo 10:00."
+        )
+
+
+class HorarioFueraDeRango(NoValido):
+    def __init__(self, apertura: int, cierre: int) -> None:
+        super().__init__(
+            "HORARIO_FUERA_DE_RANGO",
+            f"Las salas se reservan entre las {apertura:02d}:00 y las {cierre:02d}:00.",
+        )
+
+
+class HorasInvertidas(NoValido):
+    def __init__(self) -> None:
+        super().__init__(
+            "HORAS_INVERTIDAS", "La hora de fin debe ser posterior a la de inicio."
+        )
+
+
+class ReservaYaEmpezada(NoValido):
+    def __init__(self) -> None:
+        super().__init__(
+            "RESERVA_YA_EMPEZADA",
+            "Esa reserva ya habría empezado. Elige una hora o un día posteriores.",
+        )
+
+
+class RecursoOcupado(Conflicto):
+    def __init__(self) -> None:
+        super().__init__(
+            "RECURSO_OCUPADO",
+            "El recurso ya está reservado en ese horario. Consulta la ocupación y elige otro.",
         )

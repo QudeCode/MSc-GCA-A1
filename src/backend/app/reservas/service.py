@@ -2,9 +2,28 @@ from datetime import date, datetime, time, timedelta
 
 from app.common import service as common_service
 from app.recursos import service as recursos_service
-from app.recursos.model import Modalidad
+from app.recursos.model import Modalidad, Recurso
 from app.reservas import repository
-from app.reservas.model import FechaFueraDePlazo, OcupacionDTO, Reserva, TramoDTO
+from app.reservas.model import (
+    ESTADOS_VIVOS,
+    CrearReservaDTO,
+    EstadoReserva,
+    FechaFueraDePlazo,
+    HoraNoEnPunto,
+    HorarioFueraDeRango,
+    HorasInvertidas,
+    HorasNoAdmitidas,
+    HorasObligatorias,
+    MotivoDemasiadoLargo,
+    MotivoObligatorio,
+    OcupacionDTO,
+    RecursoOcupado,
+    Reserva,
+    ReservaDTO,
+    ReservaYaEmpezada,
+    TramoDTO,
+)
+from app.usuarios.model import Rol, Usuario
 
 # Las salas se reservan en tramos de una hora entre estas horas.
 HORA_APERTURA = 8
@@ -15,6 +34,115 @@ INICIO_DIA_COMPLETO = time(8)
 
 # Se puede reservar, y consultar la ocupación, de hoy a hoy + este número de días.
 DIAS_DE_ANTELACION = 30
+
+MAX_CARACTERES_MOTIVO = 200
+
+
+# --- Crear -----------------------------------------------------------------
+
+
+def crear_reserva(datos: CrearReservaDTO, solicitante: Usuario) -> ReservaDTO:
+    """Crea la reserva si cumple todas las reglas; si no, lanza el error de la primera que falla.
+
+    La de un trabajador queda pendiente. La de un responsable nace aprobada,
+    resuelta por él mismo en el momento de crearla.
+    """
+    ahora = common_service.ahora()
+
+    motivo = _comprobar_motivo(datos.motivo)
+    recurso = recursos_service.obtener_activo(datos.recurso_id)
+    _comprobar_plazo(datos.fecha, ahora.date())
+    _comprobar_horas(recurso, datos.hora_inicio, datos.hora_fin)
+    if _ha_empezado(datos.fecha, datos.hora_inicio or INICIO_DIA_COMPLETO, ahora):
+        raise ReservaYaEmpezada()
+
+    # El solape no está garantizado ante peticiones simultáneas: limitación asumida.
+    vivas = repository.listar_vivas(recurso.id, datos.fecha)
+    if any(_se_solapan(viva, datos.hora_inicio, datos.hora_fin) for viva in vivas):
+        raise RecursoOcupado()
+
+    creada_en = common_service.a_utc(ahora)
+    es_responsable = solicitante.rol is Rol.RESPONSABLE
+    reserva = repository.guardar(
+        Reserva(
+            recurso_id=recurso.id,
+            solicitante_id=solicitante.id,
+            fecha=datos.fecha,
+            hora_inicio=datos.hora_inicio,
+            hora_fin=datos.hora_fin,
+            motivo=motivo,
+            estado=EstadoReserva.APROBADA if es_responsable else EstadoReserva.PENDIENTE,
+            resuelta_por_id=solicitante.id if es_responsable else None,
+            resuelta_en=creada_en if es_responsable else None,
+            creada_en=creada_en,
+        )
+    )
+    return _a_dto(reserva, recurso, ahora)
+
+
+def _comprobar_motivo(motivo: str) -> str:
+    """Devuelve el motivo sin espacios a los lados, o lanza el error que toque."""
+    motivo = motivo.strip()
+    if not motivo:
+        raise MotivoObligatorio()
+    if len(motivo) > MAX_CARACTERES_MOTIVO:
+        raise MotivoDemasiadoLargo(MAX_CARACTERES_MOTIVO)
+    return motivo
+
+
+def _comprobar_horas(recurso: Recurso, inicio: time | None, fin: time | None) -> None:
+    if recurso.modalidad is not Modalidad.POR_HORAS:
+        if inicio is not None or fin is not None:
+            raise HorasNoAdmitidas()
+        return
+
+    if inicio is None or fin is None:
+        raise HorasObligatorias()
+    if not _en_punto(inicio) or not _en_punto(fin):
+        raise HoraNoEnPunto()
+    if inicio < time(HORA_APERTURA) or fin > time(HORA_CIERRE):
+        raise HorarioFueraDeRango(HORA_APERTURA, HORA_CIERRE)
+    if fin <= inicio:
+        raise HorasInvertidas()
+
+
+def _en_punto(hora: time) -> bool:
+    return hora.minute == 0 and hora.second == 0 and hora.microsecond == 0
+
+
+# --- Consultar las propias -------------------------------------------------
+
+
+def listar_mias(usuario: Usuario) -> list[ReservaDTO]:
+    """Las reservas del usuario, de la más reciente a la más antigua, con su recurso."""
+    ahora = common_service.ahora()
+    reservas = repository.listar_de_solicitante(usuario.id)
+    recursos = recursos_service.obtener_por_ids({reserva.recurso_id for reserva in reservas})
+    return [_a_dto(reserva, recursos[reserva.recurso_id], ahora) for reserva in reservas]
+
+
+def _a_dto(reserva: Reserva, recurso: Recurso, ahora: datetime) -> ReservaDTO:
+    return ReservaDTO(
+        id=reserva.id,
+        recurso_id=recurso.id,
+        recurso_nombre=recurso.nombre,
+        recurso_tipo=recurso.tipo,
+        fecha=reserva.fecha,
+        hora_inicio=reserva.hora_inicio,
+        hora_fin=reserva.hora_fin,
+        motivo=reserva.motivo,
+        estado=reserva.estado,
+        motivo_rechazo=reserva.motivo_rechazo,
+        creada_en=reserva.creada_en,
+        se_puede_cancelar=_se_puede_cancelar(reserva, ahora),
+    )
+
+
+def _se_puede_cancelar(reserva: Reserva, ahora: datetime) -> bool:
+    """Pendiente o aprobada y sin empezar. Quién puede cancelarla lo decide quien cancela."""
+    return reserva.estado in ESTADOS_VIVOS and not _ha_empezado(
+        reserva.fecha, reserva.hora_inicio or INICIO_DIA_COMPLETO, ahora
+    )
 
 
 # --- Ocupación -------------------------------------------------------------
@@ -46,7 +174,7 @@ def _tramo_de_sala(
     fecha: date, inicio: time, fin: time, reservas: list[Reserva], ahora: datetime
 ) -> TramoDTO:
     ocupado = _ha_empezado(fecha, inicio, ahora) or any(
-        _pisa_tramo(reserva, inicio, fin) for reserva in reservas
+        _se_solapan(reserva, inicio, fin) for reserva in reservas
     )
     return TramoDTO(hora_inicio=inicio, hora_fin=fin, libre=not ocupado)
 
@@ -57,15 +185,17 @@ def _tramo_de_dia_completo(fecha: date, reservas: list[Reserva], ahora: datetime
     return TramoDTO(libre=not ocupado)
 
 
-def _pisa_tramo(reserva: Reserva, inicio: time, fin: time) -> bool:
-    """Si la reserva coincide con el tramo [inicio, fin), del todo o en parte."""
-    if reserva.hora_inicio is None or reserva.hora_fin is None:
-        # Una reserva sin horas ocupa el día entero.
+# --- Reglas comunes --------------------------------------------------------
+
+
+def _se_solapan(reserva: Reserva, inicio: time | None, fin: time | None) -> bool:
+    """Si la reserva coincide, del todo o en parte, con el intervalo [inicio, fin) del mismo día.
+
+    Si cualquiera de los dos no tiene horas, es de día completo y ocupa el día entero.
+    """
+    if None in (reserva.hora_inicio, reserva.hora_fin, inicio, fin):
         return True
     return reserva.hora_inicio < fin and reserva.hora_fin > inicio
-
-
-# --- Reglas de fechas comunes ----------------------------------------------
 
 
 def _comprobar_plazo(fecha: date, hoy: date) -> None:

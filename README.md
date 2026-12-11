@@ -12,10 +12,10 @@ Es un trabajo de máster. El diseño completo está en `docs/`:
 
 Por ahora solo existen los esqueletos:
 
-- **Backend:** la aplicación FastAPI, la conexión a SQLite, un endpoint de salud, el script de datos iniciales, el inicio de sesión con JWT, la forma común de los errores y la consulta de recursos (lista con filtro por tipo y detalle).
+- **Backend:** la aplicación FastAPI, la conexión a SQLite, un endpoint de salud, el script de datos iniciales, el inicio de sesión con JWT, la forma común de los errores, la consulta de recursos (lista con filtro por tipo y detalle), la ocupación de un recurso en una fecha, la creación de reservas con sus reglas y la consulta de las reservas propias.
 - **Frontend:** el proyecto Angular, con página de login, cabecera con el usuario conectado y cierre de sesión, y la lista de recursos como página de inicio: pestañas para filtrar por tipo y una página de detalle de cada recurso.
 
-Todavía no hay reservas.
+Todavía faltan aprobar, rechazar y cancelar reservas en el backend, y todo lo de reservas en el frontend.
 
 ## Arquitectura
 
@@ -74,6 +74,7 @@ Para ver lo que hay cargado:
 ```bash
 sqlite3 reservas.db "select usuario, nombre, rol from usuario;"
 sqlite3 reservas.db "select id, tipo, nombre, activo from recurso;"
+sqlite3 reservas.db "select id, recurso_id, solicitante_id, fecha, hora_inicio, hora_fin, estado from reserva;"
 ```
 
 ### Comprobación
@@ -95,8 +96,19 @@ Responde `{"base_datos": true}` si la base de datos contesta, o `{"base_datos": 
 | `GET /api/usuarios/yo` | Sí | Devuelve el usuario del token. |
 | `GET /api/recursos` | Sí | Lista los recursos activos. Admite el filtro `?tipo=SALA`, `VEHICULO` o `EQUIPO`. |
 | `GET /api/recursos/{id}` | Sí | Detalle de un recurso activo. |
+| `GET /api/recursos/{id}/ocupacion?fecha=AAAA-MM-DD` | Sí | Ocupación del recurso en esa fecha. |
+| `POST /api/reservas` | Sí | Crea una reserva. Responde 201 con la reserva creada. |
+| `GET /api/reservas/mias` | Sí | Las reservas del usuario, de la fecha más reciente a la más antigua. |
 
 Cada recurso tiene `id`, `tipo`, `nombre`, `descripcion`, `ubicacion` y `modalidad` (`POR_HORAS` en las salas y `DIA_COMPLETO` en vehículos y equipos), y solo el dato propio de su tipo: `capacidad`, `matricula` o `numero_serie`.
+
+**Ocupación.** Devuelve `fecha`, `modalidad` y `tramos`. En una sala son doce tramos de una hora, de 08:00 a 20:00, cada uno con `hora_inicio`, `hora_fin` y `libre`. En un vehículo o un equipo, un único tramo con `libre` y las horas a `null`. Un tramo está ocupado si lo pisa, del todo o en parte, una reserva pendiente o aprobada, o si ya ha empezado: en una sala, cuando ha pasado su hora de inicio; en día completo, a partir de las 08:00. Así, libre significa siempre que se puede reservar. La fecha tiene que estar entre hoy y dentro de 30 días.
+
+**Crear una reserva.** El cuerpo lleva `recurso_id`, `fecha`, `motivo` y, solo en las salas, `hora_inicio` y `hora_fin` en punto. La de un trabajador queda `PENDIENTE`. La de un responsable nace `APROBADA`, resuelta por él mismo. En `/docs` hay dos ejemplos válidos, uno de sala y otro de día completo.
+
+**Reservas.** Cada una lleva `id`, `recurso_id`, `recurso_nombre`, `recurso_tipo`, `fecha`, `hora_inicio`, `hora_fin`, `motivo`, `estado`, `motivo_rechazo`, `creada_en` (en UTC) y `se_puede_cancelar` (pendiente o aprobada y sin empezar).
+
+Las reglas de fechas y horas se evalúan con el reloj del servidor en hora de Madrid. El reloj se consulta en un único sitio, `ahora()` en `app/common/service.py`.
 
 El token es un JWT de 8 horas que se envía en cada petición con la cabecera `Authorization: Bearer <token>`. El servidor no guarda las sesiones. En `/docs` se puede probar con el botón «Authorize».
 
@@ -109,7 +121,16 @@ curl -s -X POST http://127.0.0.1:8000/api/auth/login \
 
 curl -s http://127.0.0.1:8000/api/usuarios/yo -H "Authorization: Bearer <token>"
 curl -s "http://127.0.0.1:8000/api/recursos?tipo=SALA" -H "Authorization: Bearer <token>"
+curl -s "http://127.0.0.1:8000/api/recursos/1/ocupacion?fecha=2026-12-20" -H "Authorization: Bearer <token>"
+
+curl -s -X POST http://127.0.0.1:8000/api/reservas -H "Authorization: Bearer <token>" \
+  -H 'Content-Type: application/json' \
+  -d '{"recurso_id":1,"fecha":"2026-12-20","hora_inicio":"10:00","hora_fin":"12:00","motivo":"Reunión de equipo"}'
+
+curl -s http://127.0.0.1:8000/api/reservas/mias -H "Authorization: Bearer <token>"
 ```
+
+Las fechas de los ejemplos tienen que estar entre hoy y dentro de 30 días.
 
 ### Errores
 
@@ -123,6 +144,16 @@ Todos los errores tienen la misma forma, `{"codigo": "...", "mensaje": "..."}`. 
 | `SESION_INVALIDA` | 401 | El token está mal formado o mal firmado, o su usuario ya no existe. |
 | `PERMISO_DENEGADO` | 403 | El endpoint exige el rol RESPONSABLE. |
 | `RECURSO_NO_ENCONTRADO` | 404 | El recurso no existe o está inactivo. |
+| `FECHA_FUERA_DE_PLAZO` | 422 | La fecha es pasada o está a más de 30 días. |
+| `MOTIVO_OBLIGATORIO` | 422 | Falta el motivo de la reserva, o solo tiene espacios. |
+| `MOTIVO_DEMASIADO_LARGO` | 422 | El motivo pasa de 200 caracteres. |
+| `HORAS_OBLIGATORIAS` | 422 | Una reserva de sala sin hora de inicio o de fin. |
+| `HORAS_NO_ADMITIDAS` | 422 | Una reserva de vehículo o equipo con horas. |
+| `HORA_NO_EN_PUNTO` | 422 | Una hora con minutos, por ejemplo 10:30. |
+| `HORARIO_FUERA_DE_RANGO` | 422 | La reserva de sala empieza antes de las 08:00 o acaba después de las 20:00. |
+| `HORAS_INVERTIDAS` | 422 | La hora de fin no es posterior a la de inicio. |
+| `RESERVA_YA_EMPEZADA` | 422 | La reserva es para hoy y su inicio (o las 08:00, en día completo) ya ha pasado. |
+| `RECURSO_OCUPADO` | 409 | Coincide, del todo o en parte, con otra reserva pendiente o aprobada del recurso. |
 | `VALIDACION` | 422 | La petición no tiene la forma esperada. |
 | `NO_ENCONTRADO` | 404 | La ruta no existe. |
 | `METODO_NO_PERMITIDO` | 405 | La ruta no admite ese método. |
@@ -174,7 +205,7 @@ Sin sesión, cualquier ruta lleva a `/login`. Tras entrar, la página de inicio 
     │       ├── common/       # base de datos, endpoint de salud y errores comunes
     │       ├── usuarios/     # entidad Usuario, inicio de sesión y control de rol
     │       ├── recursos/     # entidades Recurso, Sala, Vehiculo y Equipo, y su consulta
-    │       └── reservas/
+    │       └── reservas/     # entidad Reserva, ocupación, crear y consultar las propias
     └── frontend/             # proyecto Angular 22
         ├── package.json
         ├── angular.json

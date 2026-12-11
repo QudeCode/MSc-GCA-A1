@@ -37,3 +37,7 @@ class NoEncontrado(ErrorDominio):
 
 class NoValido(ErrorDominio):
     """La petición tiene la forma correcta, pero sus datos no cumplen una regla."""
+
+
+class Conflicto(ErrorDominio):
+    """Los datos son válidos, pero chocan con el estado actual (p. ej., un solape)."""

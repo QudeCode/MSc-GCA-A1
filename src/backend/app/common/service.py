@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -29,3 +29,8 @@ def ahora() -> datetime:
 def hoy() -> date:
     """La fecha actual en Madrid."""
     return ahora().date()
+
+
+def a_utc(momento: datetime) -> datetime:
+    """El mismo instante en UTC y sin zona horaria, como se guarda en la base de datos."""
+    return momento.astimezone(timezone.utc).replace(tzinfo=None)
