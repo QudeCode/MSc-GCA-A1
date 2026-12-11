@@ -1,10 +1,12 @@
 import enum
 from datetime import date, datetime, time
 
+from pydantic import BaseModel
 from sqlalchemy import Date, DateTime, Enum, ForeignKey, String, Time
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.database import Base
+from app.recursos.model import Modalidad
 
 # --- Enumerados ------------------------------------------------------------
 
@@ -42,3 +44,20 @@ class Reserva(Base):
     motivo_rechazo: Mapped[str | None] = mapped_column(String)
     resuelta_en: Mapped[datetime | None] = mapped_column(DateTime)
     creada_en: Mapped[datetime] = mapped_column(DateTime)
+
+
+# --- DTO -------------------------------------------------------------------
+
+
+class TramoDTO(BaseModel):
+    """Un tramo de una hora en una sala; en vehículos y equipos, el día entero sin horas."""
+
+    hora_inicio: time | None = None
+    hora_fin: time | None = None
+    libre: bool
+
+
+class OcupacionDTO(BaseModel):
+    fecha: date
+    modalidad: Modalidad
+    tramos: list[TramoDTO]
