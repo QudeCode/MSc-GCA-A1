@@ -12,10 +12,10 @@ Es un trabajo de máster. El diseño completo está en `docs/`:
 
 Por ahora solo existen los esqueletos:
 
-- **Backend:** la aplicación FastAPI, la conexión a SQLite, un endpoint de salud, la entidad `Usuario`, el script de datos iniciales, el inicio de sesión con JWT y la forma común de los errores.
-- **Frontend:** el proyecto Angular, con una página de inicio que consulta el endpoint de salud y muestra si responden la API y la base de datos.
+- **Backend:** la aplicación FastAPI, la conexión a SQLite, un endpoint de salud, el script de datos iniciales, el inicio de sesión con JWT, la forma común de los errores y la consulta de recursos (lista con filtro por tipo y detalle).
+- **Frontend:** el proyecto Angular, con página de login, cabecera con el usuario conectado y cierre de sesión, y una página de inicio que muestra si responden la API y la base de datos.
 
-Todavía no hay recursos ni reservas, y el frontend aún no tiene inicio de sesión.
+Todavía no hay reservas, y el frontend aún no muestra los recursos.
 
 ## Arquitectura
 
@@ -67,10 +67,13 @@ Borra todas las tablas, con sus datos, las vuelve a crear y carga estos usuarios
 | `carlos.abos` | Carlos Abós | Trabajador |
 | `sonia.moreno` | Sonia Moreno | Trabajador |
 
+También carga 30 recursos: 10 salas, 10 vehículos y 10 equipos. El último de cada tipo está inactivo (ids 10, 20 y 30), así que la API devuelve 27. No carga reservas.
+
 Para ver lo que hay cargado:
 
 ```bash
 sqlite3 reservas.db "select usuario, nombre, rol from usuario;"
+sqlite3 reservas.db "select id, tipo, nombre, activo from recurso;"
 ```
 
 ### Comprobación
@@ -90,6 +93,10 @@ Responde `{"base_datos": true}` si la base de datos contesta, o `{"base_datos": 
 | `GET /api/salud` | No | Dice si la base de datos responde. |
 | `POST /api/auth/login` | No | Recibe `{"usuario", "contrasena"}` y devuelve `{"token", "usuario": {"id", "usuario", "nombre", "rol"}}`. |
 | `GET /api/usuarios/yo` | Sí | Devuelve el usuario del token. |
+| `GET /api/recursos` | Sí | Lista los recursos activos. Admite el filtro `?tipo=SALA`, `VEHICULO` o `EQUIPO`. |
+| `GET /api/recursos/{id}` | Sí | Detalle de un recurso activo. |
+
+Cada recurso tiene `id`, `tipo`, `nombre`, `descripcion`, `ubicacion` y `modalidad` (`POR_HORAS` en las salas y `DIA_COMPLETO` en vehículos y equipos), y solo el dato propio de su tipo: `capacidad`, `matricula` o `numero_serie`.
 
 El token es un JWT de 8 horas que se envía en cada petición con la cabecera `Authorization: Bearer <token>`. El servidor no guarda las sesiones. En `/docs` se puede probar con el botón «Authorize».
 
@@ -101,6 +108,7 @@ curl -s -X POST http://127.0.0.1:8000/api/auth/login \
   -d '{"usuario":"raul.quiros","contrasena":"Reservas2026"}'
 
 curl -s http://127.0.0.1:8000/api/usuarios/yo -H "Authorization: Bearer <token>"
+curl -s "http://127.0.0.1:8000/api/recursos?tipo=SALA" -H "Authorization: Bearer <token>"
 ```
 
 ### Errores
@@ -114,6 +122,7 @@ Todos los errores tienen la misma forma, `{"codigo": "...", "mensaje": "..."}`. 
 | `SESION_CADUCADA` | 401 | El token ha pasado sus 8 horas. |
 | `SESION_INVALIDA` | 401 | El token está mal formado o mal firmado, o su usuario ya no existe. |
 | `PERMISO_DENEGADO` | 403 | El endpoint exige el rol RESPONSABLE. |
+| `RECURSO_NO_ENCONTRADO` | 404 | El recurso no existe o está inactivo. |
 | `VALIDACION` | 422 | La petición no tiene la forma esperada. |
 | `NO_ENCONTRADO` | 404 | La ruta no existe. |
 | `METODO_NO_PERMITIDO` | 405 | La ruta no admite ese método. |
@@ -162,7 +171,7 @@ El servidor de desarrollo reenvía las peticiones a `/api` al backend en `http:/
     │       ├── entidades.py  # registra todas las entidades para crear las tablas
     │       ├── common/       # base de datos, endpoint de salud y errores comunes
     │       ├── usuarios/     # entidad Usuario, inicio de sesión y control de rol
-    │       ├── recursos/
+    │       ├── recursos/     # entidades Recurso, Sala, Vehiculo y Equipo, y su consulta
     │       └── reservas/
     └── frontend/             # proyecto Angular 22
         ├── package.json
@@ -171,8 +180,12 @@ El servidor de desarrollo reenvía las peticiones a `/api` al backend en `http:/
         └── src/
             ├── main.ts
             └── app/          # componente raíz, configuración y rutas
-                └── common/
-                    ├── model/         # tipos de la respuesta de salud
-                    ├── data/          # servicio que llama a /api/salud
-                    └── presentation/  # página de inicio
+                ├── common/
+                │   ├── model/         # tipos de salud y de error
+                │   ├── data/          # servicio de salud y mensajes de error
+                │   └── presentation/  # página de inicio
+                └── usuarios/
+                    ├── model/         # tipos de usuario y rol
+                    ├── data/          # servicio de sesión e interceptor del token
+                    └── presentation/  # login, cabecera y guards de sesión
 ```

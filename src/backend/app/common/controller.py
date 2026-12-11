@@ -4,7 +4,14 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.common import service
-from app.common.model import ErrorDominio, ErrorDTO, NoAutenticado, SaludDTO, SinPermiso
+from app.common.model import (
+    ErrorDominio,
+    ErrorDTO,
+    NoAutenticado,
+    NoEncontrado,
+    SaludDTO,
+    SinPermiso,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -22,6 +29,7 @@ def salud(response: Response) -> SaludDTO:
 ESTADO_POR_CATEGORIA: dict[type[ErrorDominio], int] = {
     NoAutenticado: status.HTTP_401_UNAUTHORIZED,
     SinPermiso: status.HTTP_403_FORBIDDEN,
+    NoEncontrado: status.HTTP_404_NOT_FOUND,
 }
 
 # Partes de "loc" que no son el nombre de un campo.

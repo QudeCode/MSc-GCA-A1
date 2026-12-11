@@ -29,3 +29,7 @@ class NoAutenticado(ErrorDominio):
 
 class SinPermiso(ErrorDominio):
     """Hay sesión, pero el usuario no puede hacer la operación."""
+
+
+class NoEncontrado(ErrorDominio):
+    """Lo que se pide no existe o no está disponible."""
