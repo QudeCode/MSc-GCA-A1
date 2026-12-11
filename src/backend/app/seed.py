@@ -3,10 +3,15 @@
 Se lanza desde src/backend con: python -m app.seed
 """
 
+from datetime import time, timedelta
+
 from app import entidades  # noqa: F401
+from app.common import service as common_service
 from app.common.database import RUTA_BD, recrear_tablas
 from app.recursos import service as recursos_service
 from app.recursos.model import Equipo, Recurso, Sala, Vehiculo
+from app.reservas import service as reservas_service
+from app.reservas.model import CrearReservaDTO
 from app.usuarios import service as usuarios_service
 from app.usuarios.model import Rol
 
@@ -62,16 +67,46 @@ EQUIPOS = [
 
 RECURSOS: list[Recurso] = [*SALAS, *VEHICULOS, *EQUIPOS]
 
+# Reservas pendientes, todas de trabajadores para que nazcan pendientes.
+# (usuario, recurso, días desde hoy, hora de inicio y de fin o None, motivo).
+# Las fechas son relativas a hoy para que estén siempre en plazo y sin empezar.
+RESERVAS_PENDIENTES = [
+    ("jordi.vinyolas", SALAS[0], 1, (10, 12), "Reunión de planificación del trimestre"),
+    ("carlos.abos", SALAS[1], 1, (9, 10), "Entrevista con un candidato"),
+    ("sonia.moreno", VEHICULOS[0], 2, None, "Visita a un cliente en Zaragoza"),
+    ("jordi.vinyolas", EQUIPOS[0], 3, None, "Presentación en la feria del sector"),
+    ("carlos.abos", VEHICULOS[5], 4, None, "Traslado de material al almacén"),
+    ("sonia.moreno", SALAS[4], 5, (16, 18), "Formación del equipo nuevo"),
+]
+
 
 def main() -> None:
     recrear_tablas()
-    for usuario, nombre, rol in USUARIOS:
-        usuarios_service.crear_usuario(usuario, nombre, CONTRASENA, rol)
+    usuarios = {
+        usuario: usuarios_service.crear_usuario(usuario, nombre, CONTRASENA, rol)
+        for usuario, nombre, rol in USUARIOS
+    }
     recursos_service.crear_recursos(RECURSOS)
+
+    # Se crean con el service de reservas, así que cumplen las mismas reglas que la API.
+    hoy = common_service.hoy()
+    for usuario, recurso, dias, horas, motivo in RESERVAS_PENDIENTES:
+        reservas_service.crear_reserva(
+            CrearReservaDTO(
+                recurso_id=recurso.id,
+                fecha=hoy + timedelta(days=dias),
+                hora_inicio=time(horas[0]) if horas else None,
+                hora_fin=time(horas[1]) if horas else None,
+                motivo=motivo,
+            ),
+            usuarios[usuario],
+        )
+
     inactivos = sum(1 for recurso in RECURSOS if recurso.activo is False)
     print(
-        f"Datos iniciales cargados en {RUTA_BD}: {len(USUARIOS)} usuarios y "
-        f"{len(RECURSOS)} recursos ({inactivos} inactivos)."
+        f"Datos iniciales cargados en {RUTA_BD}: {len(USUARIOS)} usuarios, "
+        f"{len(RECURSOS)} recursos ({inactivos} inactivos) y "
+        f"{len(RESERVAS_PENDIENTES)} reservas pendientes."
     )
 
 

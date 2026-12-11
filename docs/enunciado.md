@@ -117,7 +117,7 @@ Decisiones que concretan los apartados anteriores.
 - **Reglas en el service.** Todas las reglas de negocio están en el service y no repartidas, pensando en los tests posteriores.
 - **Solapes y concurrencia.** El solape se comprueba en el service. No se garantiza ante peticiones simultáneas: es una limitación asumida.
 - **Ejecución.** Dos procesos: uvicorn y el servidor de desarrollo de Angular con proxy. Python 3.10, Node 22 y la última versión estable de Angular.
-- **Datos iniciales.** Dos responsables, tres trabajadores y treinta recursos, diez por tipo, con uno inactivo de cada tipo. Todos los usuarios tienen la misma contraseña. No se cargan reservas. El script borra y recarga.
+- **Datos iniciales.** Dos responsables, tres trabajadores y treinta recursos, diez por tipo, con uno inactivo de cada tipo. Todos los usuarios tienen la misma contraseña. Se cargan seis reservas pendientes de trabajadores, con fechas relativas al día en que se lanza el script para que estén siempre en plazo. El script borra y recarga.
 
 ### Fuera del alcance
 Además de los tests automáticos, quedan fuera editar reservas, las notificaciones y la administración de usuarios y recursos.
