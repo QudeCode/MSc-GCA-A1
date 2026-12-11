@@ -103,7 +103,7 @@ Decisiones que concretan los apartados anteriores.
 ### Recursos
 - **Tipo.** Hay un enumerado `TipoRecurso` (`SALA`, `VEHICULO`, `EQUIPO`), y la modalidad se deriva del tipo.
 - **Datos propios de cada tipo.** `capacidad`, `matricula` y `numero_serie` son obligatorios según el tipo y solo informativos: se muestran con el recurso y no entran en ninguna regla.
-- **Inactivos.** No hay forma de desactivar un recurso: el inactivo viene así de inicio. Si tuviera reservas, seguirían apareciendo en las reservas de su solicitante.
+- **Inactivos.** No hay forma de desactivar un recurso: los inactivos vienen así de inicio. Si tuviera reservas, seguirían apareciendo en las reservas de su solicitante.
 
 ### Sesión y errores
 - **Token.** JWT de 8 horas, enviado en la cabecera `Authorization`, sin guardar nada en el servidor. El frontend lo guarda en `localStorage`, y cerrar sesión es borrarlo.
@@ -117,7 +117,7 @@ Decisiones que concretan los apartados anteriores.
 - **Reglas en el service.** Todas las reglas de negocio están en el service y no repartidas, pensando en los tests posteriores.
 - **Solapes y concurrencia.** El solape se comprueba en el service. No se garantiza ante peticiones simultáneas: es una limitación asumida.
 - **Ejecución.** Dos procesos: uvicorn y el servidor de desarrollo de Angular con proxy. Python 3.10, Node 22 y la última versión estable de Angular.
-- **Datos iniciales.** Dos responsables, tres trabajadores y seis recursos, dos por tipo, con uno inactivo. Todos los usuarios tienen la misma contraseña. No se cargan reservas. El script borra y recarga.
+- **Datos iniciales.** Dos responsables, tres trabajadores y treinta recursos, diez por tipo, con uno inactivo de cada tipo. Todos los usuarios tienen la misma contraseña. No se cargan reservas. El script borra y recarga.
 
 ### Fuera del alcance
 Además de los tests automáticos, quedan fuera editar reservas, las notificaciones y la administración de usuarios y recursos.
