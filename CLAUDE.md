@@ -10,6 +10,9 @@ Trabajo de máster: todo el código lo genera Claude y Raúl lo dirige. El dise�
 - Si te apartas de lo pedido, dilo al terminar.
 - Sin tests: son de un trabajo posterior.
 
+## Git
+- Trabaja y haz commit directamente en `main`, sin crear ramas, salvo que Raúl pida otra cosa.
+
 ## Nombres
 - Nombres del dominio en español: `Reserva`, `Recurso`, `motivo_rechazo`...
 - Capas en inglés: `controller`, `service`, `repository` y `model` en el backend; `presentation`, `data` y `model` en el frontend.
