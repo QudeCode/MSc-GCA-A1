@@ -23,6 +23,7 @@ package usuarios {
 
 package recursos {
   abstract class Recurso {
+    tipo : TipoRecurso
     nombre : String
     descripcion : String
     ubicacion : String
@@ -43,6 +44,12 @@ package recursos {
   class Equipo {
     numero_serie : String
     modalidad() = DIA_COMPLETO
+  }
+
+  enum TipoRecurso {
+    SALA
+    VEHICULO
+    EQUIPO
   }
 
   enum Modalidad {
