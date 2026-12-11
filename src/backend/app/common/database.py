@@ -18,3 +18,18 @@ SessionLocal = sessionmaker(bind=engine)
 
 class Base(DeclarativeBase):
     pass
+
+
+# Las entidades deben estar importadas antes de llamar a estas funciones,
+# para que estén registradas en Base.metadata.
+
+
+def crear_tablas() -> None:
+    """Crea las tablas que no existan."""
+    Base.metadata.create_all(engine)
+
+
+def recrear_tablas() -> None:
+    """Borra todas las tablas, con sus datos, y las vuelve a crear."""
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
