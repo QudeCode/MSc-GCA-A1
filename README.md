@@ -12,10 +12,10 @@ Es un trabajo de máster. El diseño completo está en `docs/`:
 
 Por ahora solo existen los esqueletos:
 
-- **Backend:** la aplicación FastAPI, la conexión a SQLite y un endpoint de salud.
+- **Backend:** la aplicación FastAPI, la conexión a SQLite, un endpoint de salud, la entidad `Usuario` y el script de datos iniciales.
 - **Frontend:** el proyecto Angular, con una página de inicio que consulta el endpoint de salud y muestra si responden la API y la base de datos.
 
-Todavía no hay entidades ni lógica de negocio.
+Todavía no hay recursos, reservas, inicio de sesión ni lógica de negocio.
 
 ## Arquitectura
 
@@ -46,6 +46,34 @@ uvicorn app.main:app --reload
 ```
 
 La API queda en `http://127.0.0.1:8000`, con la documentación interactiva en `http://127.0.0.1:8000/docs`.
+
+Al arrancar se crean las tablas que no existan.
+
+### Datos iniciales
+
+Con el entorno activado, desde `src/backend`:
+
+```bash
+python -m app.seed
+```
+
+Borra todas las tablas, con sus datos, las vuelve a crear y carga estos usuarios. Todos tienen la contraseña `Reservas2026`:
+
+| Usuario | Nombre | Rol |
+|---|---|---|
+| `raul.quiros` | Raúl Quirós | Responsable |
+| `joan.iniesta` | Joan Iniesta | Responsable |
+| `jordi.vinyolas` | Jordi Vinyolas | Trabajador |
+| `carlos.abos` | Carlos Abós | Trabajador |
+| `sonia.moreno` | Sonia Moreno | Trabajador |
+
+Para ver lo que hay cargado:
+
+```bash
+sqlite3 reservas.db "select usuario, nombre, rol from usuario;"
+```
+
+### Comprobación
 
 Para comprobar que funciona:
 
@@ -90,9 +118,11 @@ El servidor de desarrollo reenvía las peticiones a `/api` al backend en `http:/
     ├── backend/
     │   ├── requirements.txt
     │   └── app/
-    │       ├── main.py       # aplicación FastAPI
+    │       ├── main.py       # aplicación FastAPI; crea las tablas al arrancar
+    │       ├── seed.py       # datos iniciales (python -m app.seed)
+    │       ├── entidades.py  # registra todas las entidades para crear las tablas
     │       ├── common/       # conexión a la base de datos y endpoint de salud
-    │       ├── usuarios/
+    │       ├── usuarios/     # entidad Usuario y enumerado Rol
     │       ├── recursos/
     │       └── reservas/
     └── frontend/             # proyecto Angular 22
